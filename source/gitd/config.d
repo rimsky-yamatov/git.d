@@ -83,3 +83,40 @@ void splitKey(string key, out string header, out string name)
         header = "[" ~ key[0 .. first] ~ " \"" ~ sub ~ "\"]";
     }
 }
+
+/// Returns text with key set to value.
+string setConfig(string text, string key, string value)
+{
+    string header, name;
+    splitKey(key, header, name);
+    enforceGit(value.indexOf('\n') < 0 && header.indexOf('\n') < 0, "newline in config");
+    auto escaped = value.replace(`\`, `\\`).replace(`"`, `\"`);
+    if (value.indexOf('#') >= 0 || value.indexOf(';') >= 0 || value != value.strip)
+        escaped = `"` ~ escaped ~ `"`;
+    auto line = "\t" ~ name ~ " = " ~ escaped;
+    auto lines = text.splitLines;
+    bool inSection;
+    ptrdiff_t insertAt = -1;
+    foreach (i, l; lines)
+    {
+        auto s = l.strip;
+        if (s.startsWith("["))
+        {
+            inSection = sectionName(s[1 .. s.lastIndexOf(']')]) == sectionName(header[1 .. $ - 1]);
+            if (inSection) insertAt = i + 1;
+        }
+        else if (inSection)
+        {
+            insertAt = i + 1;
+            auto eq = s.indexOf('=');
+            if (eq > 0 && s[0 .. eq].strip.toLower == name.toLower)
+            {
+                lines[i] = line;
+                return lines.join("\n") ~ "\n";
+            }
+        }
+    }
+    if (insertAt < 0) lines ~= [header, line];
+    else lines = lines[0 .. insertAt] ~ line ~ lines[insertAt .. $];
+    return lines.join("\n") ~ "\n";
+}
