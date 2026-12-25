@@ -100,3 +100,10 @@ string resolveCommit(Repo r, string spec)
     enforceGit(readObject(r, id).type == "commit", spec ~ " is not a commit");
     return id;
 }
+
+/// Extracts the timestamp of a signature line.
+long signatureTime(string sig)
+{
+    auto parts = sig.split(" ");
+    return parts.length >= 2 ? parts[$ - 2].to!long : 0;
+}
