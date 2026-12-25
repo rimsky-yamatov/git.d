@@ -105,3 +105,12 @@ bool isIgnored(const Pattern[] patterns, string path, bool isDir)
     }
     return ignored;
 }
+
+unittest
+{
+    auto p = parseIgnore("*.log\n!keep.log\nbuild/\n");
+    assert(isIgnored(p, "a/x.log", false));
+    assert(!isIgnored(p, "keep.log", false));
+    assert(isIgnored(p, "build", true));
+    assert(!isIgnored(p, "build", false));
+}
