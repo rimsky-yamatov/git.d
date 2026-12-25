@@ -83,3 +83,40 @@ Edit[] editScript(const string[] a, const string[] b)
     while (j < b.length) r ~= Edit('+', b[j++]);
     return r;
 }
+
+/// Unified diff body with three lines of context.
+string unified(string oldText, string newText, int context = 3)
+{
+    auto edits = editScript(splitKeep(oldText), splitKeep(newText));
+    auto result = appender!string;
+    size_t i, oldLine = 1, newLine = 1;
+    while (i < edits.length)
+    {
+        if (edits[i].kind == ' ') { i++; oldLine++; newLine++; continue; }
+        auto start = i >= context ? i - context : 0;
+        auto end = i;
+        size_t quiet;
+        while (end < edits.length && quiet <= 2 * context)
+            quiet = edits[end++].kind == ' ' ? quiet + 1 : 0;
+        if (quiet > context) end -= quiet - context;
+        size_t os = oldLine - (i - start), ns = newLine - (i - start), oc, nc;
+        auto hunk = appender!string;
+        foreach (e; edits[start .. end])
+        {
+            if (e.kind != '+') oc++;
+            if (e.kind != '-') nc++;
+            hunk.put(e.kind);
+            hunk.put(e.line);
+            if (!e.line.endsWith("\n")) hunk.put("\n\\ No newline at end of file\n");
+        }
+        result.formattedWrite("@@ -%s,%s +%s,%s @@\n", oc ? os : os - 1, oc, nc ? ns : ns - 1, nc);
+        result.put(hunk[]);
+        foreach (e; edits[i .. end])
+        {
+            if (e.kind != '+') oldLine++;
+            if (e.kind != '-') newLine++;
+        }
+        i = end;
+    }
+    return result[];
+}
