@@ -560,3 +560,38 @@ void switchTo(Repo repo, string target, bool force = false)
     else writeAtomic(buildPath(repo.gitDir, "HEAD"), id ~ "\n");
     stderr.writeln(isBranch ? "Switched to branch '" ~ target ~ "'" : "HEAD is now at " ~ id[0 .. 7]);
 }
+
+/// Restores files from the index, or index entries from a tree.
+void restorePaths(Repo repo, string[] paths, FileRef[string] source, bool toIndex, bool toDisk)
+{
+    auto entries = loadIndex(repo);
+    foreach (arg; paths)
+    {
+        auto spec = repoPath(repo, arg);
+        bool matched;
+        foreach (path; source.byKey)
+        {
+            if (!underSpec(path, spec)) continue;
+            matched = true;
+            if (toDisk) checkoutFile(repo, path, source[path]);
+            if (toIndex)
+            {
+                IndexEntry e;
+                e.path = path;
+                e.mode = source[path].mode;
+                e.id = source[path].id;
+                putEntry(entries, toDisk ? entryFor(repo, path, false) : e);
+            }
+        }
+        if (toIndex)
+            foreach (old; entries.dup)
+                if (underSpec(old.path, spec) && old.path !in source)
+                {
+                    matched = true;
+                    removePath(entries, old.path);
+                    if (toDisk) deleteWorkFile(repo, old.path);
+                }
+        enforceGit(matched, "pathspec '" ~ arg ~ "' did not match any files");
+    }
+    if (toIndex) saveIndex(repo, entries);
+}
