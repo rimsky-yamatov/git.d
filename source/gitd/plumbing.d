@@ -89,3 +89,27 @@ string typeOfMode(uint mode)
 }
 
 shared static this() { register("cat-file", "cat-file (-p|-t|-s|-e) <object>", &cmdCatFile); }
+
+int cmdLsTree(string[] args)
+{
+    auto recurse = takeFlag(args, "-r");
+    auto names = takeFlag(args, "--name-only");
+    auto rest = operands(args);
+    enforceGit(rest.length == 1, "usage: ls-tree [-r] [--name-only] <tree-ish>");
+    auto repo = openRepo();
+    auto id = peel(repo, revParse(repo, rest[0]));
+    if (readObject(repo, id).type == "commit") id = readCommit(repo, id).tree;
+    void list(string tree, string prefix)
+    {
+        foreach (e; parseTree(readTyped(repo, tree, "tree").data))
+        {
+            if (recurse && e.mode == 0x4000) { list(e.id, prefix ~ e.name ~ "/"); continue; }
+            if (names) writeln(prefix, e.name);
+            else writefln("%06o %s %s\t%s%s", e.mode, typeOfMode(e.mode), e.id, prefix, e.name);
+        }
+    }
+    list(id, "");
+    return 0;
+}
+
+shared static this() { register("ls-tree", "ls-tree [-r] [--name-only] <tree-ish>", &cmdLsTree); }
