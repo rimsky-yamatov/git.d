@@ -22,3 +22,15 @@ unittest
     assertThrown!GitError(checkRefName("refs/heads/../x"));
     assertThrown!GitError(checkRefName("a b"));
 }
+
+/// Parses the packed-refs file into name to id.
+string[string] packedRefs(Repo r)
+{
+    string[string] result;
+    foreach (line; readTextOr(buildPath(r.gitDir, "packed-refs"), "").splitLines)
+    {
+        if (line.length < 42 || line[0] == '#' || line[0] == '^') continue;
+        result[line[41 .. $]] = line[0 .. 40];
+    }
+    return result;
+}
