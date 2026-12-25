@@ -100,3 +100,37 @@ unittest
     assert(defaultDirectory("https://h/a/repo.git", false) == "repo");
     assert(defaultDirectory("git@h:repo", true) == "repo.git");
 }
+
+/// Initialises dir, fetches everything and checks out the remote HEAD.
+void cloneInto(string url, string dir, bool bare)
+{
+    auto repo = initRepo(dir, "main", bare);
+    string clean, credentials;
+    clean = url.startsWith("http") ? stripCredentials(url, credentials) : url;
+    putConfig(repo, "remote.origin.url", clean);
+    if (!bare) putConfig(repo, "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*");
+    auto advert = fetchObjects(repo, url);
+    if (bare)
+    {
+        foreach (name, id; advert.refs)
+            if (name.startsWith("refs/heads/") || name.startsWith("refs/tags/")) updateRef(repo, name, id);
+    }
+    else updateTracking(repo, "origin", advert);
+    auto head = advert.headTarget;
+    if (head is null) head = "refs/heads/main";
+    enforceGit(head.startsWith("refs/heads/"), "unexpected remote HEAD");
+    setSymbolic(repo, "HEAD", head);
+    auto id = head in advert.refs;
+    if (!id)
+    {
+        stderr.writeln("warning: you appear to have cloned an empty repository.");
+        return;
+    }
+    if (bare) return;
+    auto branch = head[11 .. $];
+    updateRef(repo, head, *id);
+    setSymbolic(repo, "refs/remotes/origin/HEAD", "refs/remotes/origin/" ~ branch);
+    putConfig(repo, "branch." ~ branch ~ ".remote", "origin");
+    putConfig(repo, "branch." ~ branch ~ ".merge", head);
+    switchFiles(repo, null, commitFiles(repo, *id));
+}
