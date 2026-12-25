@@ -505,3 +505,11 @@ int cmdBranch(string[] args)
 }
 
 shared static this() { register("branch", "branch [-d|-D|-m|-r] [<name> [<start>]]", &cmdBranch); }
+
+/// Creates refs/heads/name at the start revision.
+void createBranch(Repo repo, string name, string start)
+{
+    auto full = "refs/heads/" ~ name;
+    enforceGit(resolveRef(repo, full) is null, "a branch named '" ~ name ~ "' already exists");
+    updateRef(repo, full, resolveCommit(repo, start));
+}
