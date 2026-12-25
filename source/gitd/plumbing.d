@@ -166,3 +166,18 @@ string signature(Repo r, string role)
     enforceGit((name ~ email ~ date).indexOf('\n') < 0, "newline in identity");
     return name ~ " <" ~ email ~ "> " ~ date;
 }
+
+int cmdCommitTree(string[] args)
+{
+    auto repo = openRepo();
+    auto parents = takeValues(args, "-p").map!(p => resolveCommit(repo, p)).array;
+    auto messages = takeValues(args, "-m");
+    auto rest = operands(args);
+    enforceGit(rest.length == 1 && messages.length, "usage: commit-tree <tree> [-p <parent>]... -m <msg>");
+    auto c = Commit(revParse(repo, rest[0]), parents, signature(repo, "AUTHOR"),
+        signature(repo, "COMMITTER"), messages.join("\n\n") ~ "\n");
+    writeln(writeObject(repo, "commit", buildCommit(c)));
+    return 0;
+}
+
+shared static this() { register("commit-tree", "commit-tree <tree> [-p <parent>] -m <msg>", &cmdCommitTree); }
