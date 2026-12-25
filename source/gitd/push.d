@@ -61,3 +61,15 @@ Obj[] objectsToSend(Repo r, RefUpdate[] updates, Advert advert)
         if (u.newId !is null) reachable(r, u.newId, seen, send);
     return send.map!(id => readObject(r, id)).array;
 }
+
+/// Command list, flush and pack.
+ubyte[] receiveRequest(RefUpdate[] updates, Obj[] objects)
+{
+    ubyte[] r;
+    foreach (i, u; updates)
+        r ~= pkt(u.oldId ~ " " ~ (u.newId is null ? zeroId : u.newId) ~ " " ~ u.name
+            ~ (i == 0 ? "\0 report-status side-band-64k agent=gitd" : "") ~ "\n");
+    r ~= cast(const(ubyte)[]) flushPkt;
+    if (updates.any!(u => u.newId !is null)) r ~= buildPack(objects);
+    return r;
+}
