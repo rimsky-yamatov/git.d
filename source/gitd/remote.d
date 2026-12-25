@@ -176,3 +176,19 @@ int cmdPush(string[] args)
 }
 
 shared static this() { register("push", "push [-f] [-u] [-d] [--tags] [<remote> [<refspec>...]]", &cmdPush); }
+
+/// Turns "[+]src[:dst]" into a ref update.
+RefUpdate parseRefspec(Repo repo, string spec, bool force, bool remove_)
+{
+    if (spec.startsWith("+")) { force = true; spec = spec[1 .. $]; }
+    auto colon = spec.indexOf(':');
+    auto src = colon < 0 ? spec : spec[0 .. colon];
+    auto dst = colon < 0 ? spec : spec[colon + 1 .. $];
+    if (remove_) src = "";
+    if (dst == "HEAD") dst = currentBranch(repo);
+    enforceGit(dst.length > 0, "bad refspec: " ~ spec);
+    if (!dst.startsWith("refs/"))
+        dst = (resolveRef(repo, "refs/tags/" ~ dst) !is null ? "refs/tags/" : "refs/heads/") ~ dst;
+    checkRefName(dst);
+    return RefUpdate(dst, src.length ? revParse(repo, src) : null, force);
+}
