@@ -50,3 +50,35 @@ bool matchClass(string set, char c)
     }
     return hit != negate;
 }
+
+/// Wildcard matching where * stops at slashes and ** does not.
+bool wildMatch(string pat, string s)
+{
+    if (pat.length == 0) return s.length == 0;
+    if (pat.startsWith("**/"))
+    {
+        if (wildMatch(pat[3 .. $], s)) return true;
+        foreach (i, char c; s)
+            if (c == '/' && wildMatch(pat[3 .. $], s[i + 1 .. $])) return true;
+        return false;
+    }
+    if (pat == "**") return true;
+    if (pat[0] == '*')
+    {
+        foreach (i; 0 .. s.length + 1)
+        {
+            if (wildMatch(pat[1 .. $], s[i .. $])) return true;
+            if (i < s.length && s[i] == '/') break;
+        }
+        return false;
+    }
+    if (s.length == 0) return false;
+    if (pat[0] == '?') return s[0] != '/' && wildMatch(pat[1 .. $], s[1 .. $]);
+    if (pat[0] == '[')
+    {
+        auto end = pat.indexOf(']', 2);
+        if (end > 0) return matchClass(pat[1 .. end], s[0]) && wildMatch(pat[end + 1 .. $], s[1 .. $]);
+    }
+    if (pat[0] == '\\' && pat.length > 1) pat = pat[1 .. $];
+    return pat[0] == s[0] && wildMatch(pat[1 .. $], s[1 .. $]);
+}
