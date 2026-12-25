@@ -265,3 +265,29 @@ FileRef[string] diskFiles(Repo repo)
     }
     return r;
 }
+
+/// Writes the git style header and hunks for one path.
+void printPatch(Repo repo, string path, FileRef a, FileRef b, bool fromDisk)
+{
+    string load(FileRef f, bool disk)
+    {
+        if (!f.id.length) return "";
+        if (disk) return cast(string) blobContent(buildPath(repo.workTree, path)).idup;
+        return cast(string) readTyped(repo, f.id, "blob").data.idup;
+    }
+    auto x = load(a, false), y = load(b, fromDisk);
+    writefln("diff --git a/%s b/%s", path, path);
+    if (!a.id.length) writefln("new file mode %06o", b.mode);
+    else if (!b.id.length) writefln("deleted file mode %06o", a.mode);
+    else if (a.mode != b.mode) writefln("old mode %06o\nnew mode %06o", a.mode, b.mode);
+    if (a.id == b.id) return;
+    enum none = "0000000";
+    writefln("index %s..%s%s", a.id.length ? a.id[0 .. 7] : none, b.id.length ? b.id[0 .. 7] : none,
+        a.mode == b.mode ? format(" %06o", a.mode) : "");
+    auto from = a.id.length ? "a/" ~ path : "/dev/null";
+    auto to_ = b.id.length ? "b/" ~ path : "/dev/null";
+    if (x.representation.canFind(0) || y.representation.canFind(0))
+        writefln("Binary files %s and %s differ", from, to_);
+    else if (x.length || y.length)
+        write("--- ", from, "\n+++ ", to_, "\n", unified(x, y));
+}
