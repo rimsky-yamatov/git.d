@@ -21,3 +21,8 @@ Each module depends only on the ones described before it.
 ## Transport
 
 Protocol version 0 over curl, ssh or a local process. `fetch.d` negotiates with `have` lines, `push.d` sends undeltified packs.
+
+## Safety
+
+Paths from trees and indexes are rejected if they are absolute or contain `..` or `.git`.
+Parent symlinks are never followed on checkout, and ssh host names starting with `-` are refused.
