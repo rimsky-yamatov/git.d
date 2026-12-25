@@ -52,3 +52,15 @@ int cmdRemote(string[] args)
 }
 
 shared static this() { register("remote", "remote [-v] [add|set-url <name> <url>]", &cmdRemote); }
+
+int cmdFetch(string[] args)
+{
+    auto rest = operands(args);
+    auto repo = openRepo();
+    auto name = rest.length ? rest[0] : "origin";
+    auto advert = fetchObjects(repo, remoteUrl(repo, name));
+    updateTracking(repo, name, advert);
+    return 0;
+}
+
+shared static this() { register("fetch", "fetch [<remote>]", &cmdFetch); }
