@@ -47,3 +47,19 @@ int dispatch(string[] args)
         return 128;
     }
 }
+
+/// Removes any of the names from args (before "--") and reports whether one was there.
+bool takeFlag(ref string[] args, string[] names...)
+{
+    bool found;
+    for (size_t i; i < args.length && args[i] != "--";)
+    {
+        if (names.canFind(args[i]))
+        {
+            found = true;
+            args = args[0 .. i] ~ args[i + 1 .. $];
+        }
+        else i++;
+    }
+    return found;
+}
