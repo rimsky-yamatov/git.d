@@ -94,3 +94,18 @@ string mergeBase(Repo r, string a, string b)
     }
     return best;
 }
+
+/// A path that needs manual resolution; absent sides have an empty id.
+struct Conflict
+{
+    string path;
+    FileRef base, ours, theirs;
+    ubyte[] worktree;
+}
+
+/// Outcome of merging two file sets.
+struct TreeMerge
+{
+    FileRef[string] files;
+    Conflict[] conflicts;
+}
