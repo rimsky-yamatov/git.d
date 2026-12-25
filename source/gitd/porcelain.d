@@ -176,3 +176,13 @@ int cmdCommit(string[] args)
 }
 
 shared static this() { register("commit", "commit [-a] [--amend] [--allow-empty] -m <msg>", &cmdCommit); }
+
+/// Removes the files that mark an unfinished merge.
+void clearMergeState(Repo repo)
+{
+    foreach (name; ["MERGE_HEAD", "MERGE_MSG", "MERGE_MODE"])
+    {
+        auto p = buildPath(repo.gitDir, name);
+        if (exists(p)) remove(p);
+    }
+}
