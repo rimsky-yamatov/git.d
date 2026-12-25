@@ -13,3 +13,11 @@ clean:
 	rm -f gitd gitd-test *.o
 
 .PHONY: all clean
+
+gitd-test: $(SOURCES)
+	$(DC) -g -unittest -Isource -of=$@ $(SOURCES) $(LIBS)
+
+unit: gitd-test
+	./gitd-test --DRT-testmode=test-only
+
+.PHONY: unit
