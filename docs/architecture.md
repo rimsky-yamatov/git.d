@@ -17,3 +17,7 @@ Each module depends only on the ones described before it.
 ## Merge
 
 `diff.d` implements Myers. `merge.d` does a diff3 style line merge using the newest best common ancestor.
+
+## Transport
+
+Protocol version 0 over curl, ssh or a local process. `fetch.d` negotiates with `have` lines, `push.d` sends undeltified packs.
