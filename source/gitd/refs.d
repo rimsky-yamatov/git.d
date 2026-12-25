@@ -34,3 +34,19 @@ string[string] packedRefs(Repo r)
     }
     return result;
 }
+
+/// Follows symbolic refs. Returns null when the ref does not exist.
+string resolveRef(Repo r, string name, int depth = 0)
+{
+    enforceGit(depth < 8, "symbolic ref loop at " ~ name);
+    auto text = readTextOr(buildPath(r.gitDir, name));
+    if (text !is null)
+    {
+        text = text.strip;
+        if (text.startsWith("ref: ")) return resolveRef(r, text[5 .. $], depth + 1);
+        return isHexId(text) ? text : null;
+    }
+    auto packed = packedRefs(r);
+    auto found = name in packed;
+    return found ? *found : null;
+}
