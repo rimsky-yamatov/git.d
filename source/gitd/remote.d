@@ -134,3 +134,45 @@ void cloneInto(string url, string dir, bool bare)
     putConfig(repo, "branch." ~ branch ~ ".merge", head);
     switchFiles(repo, null, commitFiles(repo, *id));
 }
+
+int cmdPush(string[] args)
+{
+    auto force = takeFlag(args, "-f", "--force");
+    auto upstream = takeFlag(args, "-u", "--set-upstream");
+    auto remove_ = takeFlag(args, "-d", "--delete");
+    auto tags = takeFlag(args, "--tags");
+    auto rest = operands(args);
+    auto repo = openRepo();
+    auto name = rest.length ? rest[0] : "origin";
+    auto specs = rest.length > 1 ? rest[1 .. $] : null;
+    if (!specs.length && !tags)
+    {
+        enforceGit(currentBranch(repo) !is null, "you are not currently on a branch");
+        specs = [currentBranch(repo)];
+    }
+    RefUpdate[] updates;
+    foreach (spec; specs) updates ~= parseRefspec(repo, spec, force, remove_);
+    if (tags)
+        foreach (tag, id; listRefs(repo, "refs/tags/")) updates ~= RefUpdate(tag, id, force);
+    auto done = pushRefs(repo, remoteUrl(repo, name), updates);
+    if (!done.length) stderr.writeln("Everything up-to-date");
+    foreach (u; done)
+    {
+        stderr.writeln(u.newId is null ? " - [deleted] " : "   " ~ u.newId[0 .. 7] ~ " -> ", u.name);
+        if (!u.name.startsWith("refs/heads/") || getConfig(repo, "remote." ~ name ~ ".url") is null) continue;
+        auto tracking = "refs/remotes/" ~ name ~ "/" ~ u.name[11 .. $];
+        if (u.newId is null) deleteRef(repo, tracking);
+        else updateRef(repo, tracking, u.newId);
+    }
+    if (upstream)
+        foreach (u; updates)
+            if (u.newId !is null && u.name.startsWith("refs/heads/"))
+            {
+                auto branch = u.name[11 .. $];
+                putConfig(repo, "branch." ~ branch ~ ".remote", name);
+                putConfig(repo, "branch." ~ branch ~ ".merge", u.name);
+            }
+    return 0;
+}
+
+shared static this() { register("push", "push [-f] [-u] [-d] [--tags] [<remote> [<refspec>...]]", &cmdPush); }
