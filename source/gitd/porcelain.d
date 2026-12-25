@@ -366,3 +366,36 @@ int cmdShow(string[] args)
 }
 
 shared static this() { register("show", "show [<object>]", &cmdShow); }
+
+/// Changes grouped as git status shows them; values are status letters.
+struct Status
+{
+    char[string] staged, unstaged;
+    string[] untracked, unmerged;
+}
+
+Status computeStatus(Repo repo)
+{
+    Status s;
+    auto head = commitFiles(repo, resolveRef(repo, "HEAD"));
+    auto entries = loadIndex(repo);
+    bool[string] known;
+    foreach (e; entries)
+    {
+        if (e.stage != 0)
+        {
+            if (!(e.path in known)) s.unmerged ~= e.path;
+            known[e.path] = true;
+            continue;
+        }
+        known[e.path] = true;
+        if (e.path !in head) s.staged[e.path] = 'A';
+        else if (head[e.path] != FileRef(e.mode, e.id)) s.staged[e.path] = 'M';
+        if (!exists(buildPath(repo.workTree, e.path)) && !isLink(repo, e.path)) s.unstaged[e.path] = 'D';
+        else if (differs(repo, e.path, e.id, e.mode)) s.unstaged[e.path] = 'M';
+    }
+    foreach (path; head.byKey)
+        if (path !in known) s.staged[path] = 'D';
+    s.untracked = listWorkFiles(repo).filter!(f => f !in known).array;
+    return s;
+}
