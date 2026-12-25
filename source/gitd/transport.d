@@ -202,3 +202,9 @@ final class HttpConnection : Connection
 
     void close() {}
 }
+
+/// Single-quotes a string for a POSIX shell.
+string shellQuote(string s)
+{
+    return "'" ~ s.replace("'", `'\''`) ~ "'";
+}
