@@ -80,3 +80,27 @@ ubyte[] deflateBytes(const(ubyte)[] data)
     import std.zlib : compress;
     return cast(ubyte[]) compress(data);
 }
+
+/// Inflates one zlib stream from the start of src and reports the bytes used.
+ubyte[] inflatePrefix(const(ubyte)[] src, out size_t used)
+{
+    import etc.c.zlib;
+    z_stream zs;
+    enforceGit(inflateInit(&zs) == Z_OK, "zlib init failed");
+    scope (exit) inflateEnd(&zs);
+    zs.next_in = cast(ubyte*) src.ptr;
+    zs.avail_in = cast(uint) min(src.length, cast(size_t) uint.max);
+    auto result = appender!(ubyte[]);
+    ubyte[16384] buf;
+    int rc;
+    do
+    {
+        zs.next_out = buf.ptr;
+        zs.avail_out = buf.length;
+        rc = inflate(&zs, Z_NO_FLUSH);
+        enforceGit(rc == Z_OK || rc == Z_STREAM_END, "corrupt zlib data");
+        result.put(buf[0 .. buf.length - zs.avail_out]);
+    } while (rc != Z_STREAM_END);
+    used = zs.total_in;
+    return result[];
+}
