@@ -179,3 +179,25 @@ bool differs(Repo r, string rel, string id, uint mode)
     auto e = entryFor(r, rel, false);
     return e.id != id || e.mode != mode;
 }
+
+/// Fails when switching from old to target files would overwrite local work.
+void checkOverwrite(Repo r, FileRef[string] old, FileRef[string] target)
+{
+    IndexEntry[string] staged;
+    foreach (e; loadIndex(r)) staged[e.path] = e;
+    string[] lost;
+    foreach (path, f; target)
+    {
+        if (path in old && old[path] == f) continue;
+        auto s = path in staged;
+        auto full = buildPath(r.workTree, path);
+        if (s && !(path in old && old[path].id == s.id) && s.id != f.id) lost ~= path;
+        else if (exists(full) && !isDir(full) && differs(r, path, f.id, f.mode)
+            && (!s || differs(r, path, s.id, s.mode))) lost ~= path;
+    }
+    foreach (path, f; old)
+        if (path !in target && path in staged && exists(buildPath(r.workTree, path))
+            && differs(r, path, staged[path].id, staged[path].mode)) lost ~= path;
+    enforceGit(lost.length == 0,
+        "Your local changes to the following files would be overwritten:\n\t" ~ lost.sort.join("\n\t"));
+}
