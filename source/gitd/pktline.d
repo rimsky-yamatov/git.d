@@ -12,3 +12,26 @@ ubyte[] pkt(const(char)[] payload)
     enforceGit(payload.length <= 65516, "packet too long");
     return cast(ubyte[])(format("%04x", payload.length + 4) ~ payload);
 }
+
+/// One decoded packet; flush packets have flush set.
+struct Packet
+{
+    const(ubyte)[] data;
+    bool flush;
+}
+
+/// Reads the next packet and advances the slice.
+Packet readPacket(ref const(ubyte)[] s)
+{
+    enforceGit(s.length >= 4, "unexpected end of stream");
+    size_t len = packetLength(s[0 .. 4]);
+    if (len < 4)
+    {
+        s = s[4 .. $];
+        return Packet(null, true);
+    }
+    enforceGit(len <= s.length, "truncated packet");
+    auto p = Packet(s[4 .. len]);
+    s = s[len .. $];
+    return p;
+}
