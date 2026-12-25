@@ -62,3 +62,33 @@ string parentOf(Repo r, string id, int n, string spec)
     enforceGit(n <= parents.length, "unknown revision: " ~ spec);
     return parents[n - 1];
 }
+
+/// Resolves expressions such as HEAD~2 or main^2.
+string revParse(Repo r, string spec)
+{
+    auto cut = spec.indexOf('~');
+    auto caret = spec.indexOf('^');
+    if (cut < 0 || (caret >= 0 && caret < cut)) cut = caret;
+    auto base = cut < 0 ? spec : spec[0 .. cut];
+    auto rest = cut < 0 ? "" : spec[cut .. $];
+    auto id = resolveName(r, base);
+    enforceGit(id !is null, "ambiguous argument '" ~ spec ~ "': unknown revision or path");
+    while (rest.length)
+    {
+        char op = rest[0];
+        rest = rest[1 .. $];
+        size_t digits;
+        while (digits < rest.length && isDigit(rest[digits])) digits++;
+        int n = digits ? rest[0 .. digits].to!int : 1;
+        rest = rest[digits .. $];
+        id = peel(r, id);
+        if (op == '~')
+            foreach (i; 0 .. n) id = parentOf(r, id, 1, spec);
+        else if (op == '^')
+        {
+            if (n) id = parentOf(r, id, n, spec);
+        }
+        else throw new GitError("bad revision: " ~ spec);
+    }
+    return id;
+}
