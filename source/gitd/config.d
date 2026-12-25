@@ -39,3 +39,26 @@ string parseValue(string raw)
     }
     return r[].stripRight;
 }
+
+/// Parses the text of a config file.
+Entry[] parseConfig(string text)
+{
+    Entry[] result;
+    string section;
+    foreach (line; text.splitLines)
+    {
+        auto s = line.strip;
+        if (s.length == 0 || s[0] == '#' || s[0] == ';') continue;
+        if (s[0] == '[')
+        {
+            auto end = s.lastIndexOf(']');
+            enforceGit(end > 0, "bad config line: " ~ s);
+            section = sectionName(s[1 .. end]);
+            continue;
+        }
+        auto eq = s.indexOf('=');
+        auto name = (eq < 0 ? s : s[0 .. eq]).strip.toLower;
+        result ~= Entry(section ~ "." ~ name, eq < 0 ? "true" : parseValue(s[eq + 1 .. $]));
+    }
+    return result;
+}
