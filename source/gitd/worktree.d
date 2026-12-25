@@ -9,3 +9,11 @@ bool statPath(string path, out stat_t st)
 {
     return lstat(path.toStringz, &st) == 0;
 }
+
+/// 100644, 100755 or 120000 for a stat result.
+uint modeOf(const ref stat_t st)
+{
+    import std.conv : octal;
+    if (S_ISLNK(st.st_mode)) return octal!120000;
+    return (st.st_mode & octal!100) ? octal!100755 : octal!100644;
+}
