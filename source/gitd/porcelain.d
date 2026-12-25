@@ -741,3 +741,44 @@ void writeConflicts(Repo repo, Conflict[] conflicts)
     }
     saveIndex(repo, entries);
 }
+
+/// Merges commit theirs into HEAD. Returns 1 when conflicts remain.
+int mergeCommit(Repo repo, string theirs, string label, bool noFastForward)
+{
+    auto head = resolveRef(repo, "HEAD");
+    enforceGit(!exists(buildPath(repo.gitDir, "MERGE_HEAD")), "you have not concluded your merge");
+    if (head !is null && isAncestor(repo, theirs, head))
+    {
+        writeln("Already up to date.");
+        return 0;
+    }
+    auto ours = commitFiles(repo, head);
+    if (head is null || (!noFastForward && isAncestor(repo, head, theirs)))
+    {
+        switchFiles(repo, ours, commitFiles(repo, theirs));
+        updateHead(repo, theirs);
+        writeln("Fast-forward to ", theirs[0 .. 7]);
+        return 0;
+    }
+    auto base = mergeBase(repo, head, theirs);
+    enforceGit(base !is null, "refusing to merge unrelated histories");
+    enforceGit(indexFiles(repo) == ours, "commit your staged changes before merging");
+    auto result = mergeFiles(repo, commitFiles(repo, base), ours, commitFiles(repo, theirs), label);
+    auto target = result.files.dup;
+    foreach (c; result.conflicts)
+        if (c.path in ours) target[c.path] = ours[c.path];
+    switchFiles(repo, ours, target);
+    auto message = "Merge " ~ label ~ "\n";
+    if (result.conflicts.length)
+    {
+        writeConflicts(repo, result.conflicts);
+        writeAtomic(buildPath(repo.gitDir, "MERGE_HEAD"), theirs ~ "\n");
+        writeAtomic(buildPath(repo.gitDir, "MERGE_MSG"), message);
+        foreach (c; result.conflicts) writeln("CONFLICT (content): Merge conflict in ", c.path);
+        writeln("Automatic merge failed; fix conflicts and then commit the result.");
+        return 1;
+    }
+    auto id = makeCommit(repo, message, [head, theirs]);
+    writeln("Merge made commit ", id[0 .. 7]);
+    return 0;
+}
