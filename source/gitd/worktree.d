@@ -24,3 +24,25 @@ ubyte[] blobContent(string path)
     if (isSymlink(path)) return cast(ubyte[]) readLink(path).dup;
     return readBytes(path);
 }
+
+/// Hashes a work tree file and fills in its stat data. Optionally stores the blob.
+IndexEntry entryFor(Repo r, string rel, bool store)
+{
+    import gitd.pack : objectId;
+    auto full = buildPath(r.workTree, rel);
+    stat_t st;
+    enforceGit(statPath(full, st), "pathspec '" ~ rel ~ "' did not match any files");
+    auto data = blobContent(full);
+    IndexEntry e;
+    e.ctime = cast(uint) st.st_ctime;
+    e.mtime = cast(uint) st.st_mtime;
+    e.dev = cast(uint) st.st_dev;
+    e.ino = cast(uint) st.st_ino;
+    e.uid = st.st_uid;
+    e.gid = st.st_gid;
+    e.size = cast(uint) st.st_size;
+    e.mode = modeOf(st);
+    e.id = store ? writeObject(r, "blob", data) : objectId("blob", data);
+    e.path = rel;
+    return e;
+}
