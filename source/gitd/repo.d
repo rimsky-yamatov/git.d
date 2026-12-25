@@ -55,3 +55,16 @@ string globalConfigPath()
     auto home = environment.get("HOME");
     return home is null ? null : buildPath(home, ".gitconfig");
 }
+
+/// Last value wins; the repository file overrides the global one.
+string getConfig(Repo r, string key, string fallback = null)
+{
+    auto result = fallback;
+    foreach (file; [globalConfigPath(), buildPath(r.gitDir, "config")])
+    {
+        if (file is null) continue;
+        foreach (e; parseConfig(readTextOr(file, "")))
+            if (e.key == key) result = e.value;
+    }
+    return result;
+}
