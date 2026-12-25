@@ -21,3 +21,23 @@ string[] matchPrefix(Repo r, string prefix)
             if (p.idAt(i).startsWith(prefix)) found[p.idAt(i)] = true;
     return found.keys;
 }
+
+/// Resolves HEAD, ref names and object ids without suffixes.
+string resolveName(Repo r, string name)
+{
+    if (name == "@") name = "HEAD";
+    if (isHexId(name)) return name;
+    foreach (candidate; [name, "refs/" ~ name, "refs/tags/" ~ name, "refs/heads/" ~ name,
+            "refs/remotes/" ~ name, "refs/remotes/" ~ name ~ "/HEAD"])
+    {
+        if (candidate.canFind("..") || candidate.startsWith("/")) continue;
+        if (candidate != name || name == "HEAD" || name.startsWith("refs/") || name.endsWith("_HEAD"))
+        {
+            auto id = resolveRef(r, candidate);
+            if (id !is null) return id;
+        }
+    }
+    auto matches = matchPrefix(r, name);
+    enforceGit(matches.length < 2, "short object ID " ~ name ~ " is ambiguous");
+    return matches.length ? matches[0] : null;
+}
