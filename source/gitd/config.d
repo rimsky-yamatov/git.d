@@ -120,3 +120,10 @@ string setConfig(string text, string key, string value)
     else lines = lines[0 .. insertAt] ~ line ~ lines[insertAt .. $];
     return lines.join("\n") ~ "\n";
 }
+
+unittest
+{
+    auto t = setConfig("", "remote.origin.url", "u1");
+    t = setConfig(t, "remote.origin.url", "u2");
+    assert(parseConfig(t) == [Entry("remote.origin.url", "u2")]);
+}
