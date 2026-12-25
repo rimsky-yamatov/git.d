@@ -28,3 +28,25 @@ string writeObject(Repo r, string type, const(ubyte)[] data)
     }
     return id;
 }
+
+/// Loads an object, failing when it is missing.
+Obj readObject(Repo r, string id)
+{
+    enforceGit(isHexId(id), "not an object id: " ~ id);
+    auto path = loosePath(r, id);
+    if (exists(path))
+    {
+        auto raw = inflateBytes(readBytes(path));
+        auto nul = raw.countUntil(0);
+        enforceGit(nul > 0, "corrupt object " ~ id);
+        auto head = cast(string) raw[0 .. nul].idup;
+        auto type = head[0 .. head.indexOf(' ')];
+        return Obj(type, raw[nul + 1 .. $]);
+    }
+    foreach (p; openPacks(r.gitDir))
+    {
+        auto at = p.find(id);
+        if (at >= 0) return p.readAt(p.offsetAt(at), base => readObject(r, base));
+    }
+    throw new GitError("object not found: " ~ id);
+}
