@@ -57,3 +57,10 @@ string symbolicTarget(Repo r, string name = "HEAD")
     auto text = readTextOr(buildPath(r.gitDir, name), "").strip;
     return text.startsWith("ref: ") ? text[5 .. $] : null;
 }
+
+/// Short name of the checked out branch, or null.
+string currentBranch(Repo r)
+{
+    auto t = symbolicTarget(r);
+    return t !is null && t.startsWith("refs/heads/") ? t[11 .. $] : null;
+}
