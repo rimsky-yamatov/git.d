@@ -192,3 +192,29 @@ RefUpdate parseRefspec(Repo repo, string spec, bool force, bool remove_)
     checkRefName(dst);
     return RefUpdate(dst, src.length ? revParse(repo, src) : null, force);
 }
+
+int cmdPull(string[] args)
+{
+    auto ffOnly = takeFlag(args, "--ff-only");
+    auto rest = operands(args);
+    auto repo = openRepo();
+    needWorkTree(repo);
+    auto current = currentBranch(repo);
+    enforceGit(current !is null, "you are not currently on a branch");
+    auto name = rest.length ? rest[0] : getConfig(repo, "branch." ~ current ~ ".remote", "origin");
+    auto branch = rest.length > 1 ? rest[1]
+        : getConfig(repo, "branch." ~ current ~ ".merge", "refs/heads/" ~ current).chompPrefix("refs/heads/");
+    auto advert = fetchObjects(repo, remoteUrl(repo, name));
+    updateTracking(repo, name, advert);
+    auto id = ("refs/heads/" ~ branch) in advert.refs;
+    enforceGit(id !is null, "couldn't find remote ref " ~ branch);
+    if (ffOnly)
+    {
+        auto head = resolveRef(repo, "HEAD");
+        enforceGit(head is null || isAncestor(repo, head, *id) || isAncestor(repo, *id, head),
+            "not possible to fast-forward, aborting");
+    }
+    return mergeCommit(repo, *id, "remote-tracking branch '" ~ name ~ "/" ~ branch ~ "'", false);
+}
+
+shared static this() { register("pull", "pull [--ff-only] [<remote> [<branch>]]", &cmdPull); }
