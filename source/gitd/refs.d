@@ -85,3 +85,22 @@ void updateHead(Repo r, string id)
     auto t = symbolicTarget(r);
     updateRef(r, t is null ? "HEAD" : t, id);
 }
+
+/// Removes a loose ref and its packed copy.
+void deleteRef(Repo r, string name)
+{
+    checkRefName(name);
+    auto path = buildPath(r.gitDir, name);
+    if (exists(path)) remove(path);
+    auto file = buildPath(r.gitDir, "packed-refs");
+    if (!exists(file)) return;
+    string[] kept;
+    bool skipping;
+    foreach (line; readTextOr(file).splitLines)
+    {
+        if (skipping && line.startsWith("^")) continue;
+        skipping = line.length > 41 && line[41 .. $] == name;
+        if (!skipping) kept ~= line;
+    }
+    writeAtomic(file, kept.join("\n") ~ "\n");
+}
