@@ -64,3 +64,22 @@ int cmdFetch(string[] args)
 }
 
 shared static this() { register("fetch", "fetch [<remote>]", &cmdFetch); }
+
+int cmdClone(string[] args)
+{
+    auto bare = takeFlag(args, "--bare");
+    auto rest = operands(args);
+    enforceGit(rest.length == 1 || rest.length == 2, "usage: clone [--bare] <repository> [<dir>]");
+    auto url = rest[0];
+    if (exists(url)) url = absolutePath(url);
+    auto dir = rest.length == 2 ? rest[1] : defaultDirectory(rest[0], bare);
+    enforceGit(!exists(dir) || (isDir(dir) && dirEntries(dir, SpanMode.shallow).empty),
+        "destination path '" ~ dir ~ "' already exists and is not an empty directory");
+    stderr.writeln("Cloning into '", dir, "'...");
+    bool created = !exists(dir);
+    scope (failure) if (created && exists(dir)) rmdirRecurse(dir);
+    cloneInto(url, dir, bare);
+    return 0;
+}
+
+shared static this() { register("clone", "clone [--bare] <repository> [<dir>]", &cmdClone); }
