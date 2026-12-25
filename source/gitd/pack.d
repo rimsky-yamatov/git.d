@@ -101,3 +101,10 @@ ubyte[] buildPack(Obj[] objects)
     r.put(sum[]);
     return r[];
 }
+
+/// The id git assigns to an object of this type and content.
+string objectId(string type, const(ubyte)[] data)
+{
+    import std.conv : to;
+    return sha1Hex(cast(const(ubyte)[])(type ~ " " ~ data.length.to!string ~ "\0") ~ data);
+}
