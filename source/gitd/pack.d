@@ -233,4 +233,18 @@ final class Pack
         auto at = table + count * 4 + (v & 0x7fff_ffff) * 8;
         return (cast(size_t) be32(idx, at) << 32) | be32(idx, at + 4);
     }
+
+    ptrdiff_t find(string id) const
+    {
+        size_t lo, hi = count;
+        while (lo < hi)
+        {
+            auto mid = (lo + hi) / 2;
+            auto cur = idAt(mid);
+            if (cur == id) return mid;
+            if (cur < id) lo = mid + 1;
+            else hi = mid;
+        }
+        return -1;
+    }
 }
