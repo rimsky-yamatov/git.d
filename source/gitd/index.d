@@ -99,3 +99,17 @@ void saveIndex(Repo r, IndexEntry[] entries)
 {
     writeAtomic(buildPath(r.gitDir, "index"), buildIndexFile(entries));
 }
+
+/// Removes every stage of a path.
+void removePath(ref IndexEntry[] entries, string path)
+{
+    entries = entries.filter!(e => e.path != path).array;
+}
+
+/// Stages an entry, dropping anything that conflicts with it.
+void putEntry(ref IndexEntry[] entries, IndexEntry n)
+{
+    entries = entries.filter!(e => e.path != n.path && !e.path.startsWith(n.path ~ "/")
+        && !n.path.startsWith(e.path ~ "/")).array;
+    entries ~= n;
+}
