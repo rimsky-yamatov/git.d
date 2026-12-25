@@ -134,3 +134,9 @@ Commit parseCommit(const(ubyte)[] d)
     }
     return c;
 }
+
+/// Reads and parses a commit.
+Commit readCommit(Repo r, string id)
+{
+    return parseCommit(readTyped(r, id, "commit").data);
+}
