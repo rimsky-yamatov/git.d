@@ -127,3 +127,26 @@ void prepareParents(Repo r, string rel)
         mkdir(cur);
     }
 }
+
+/// Materialises a blob at rel with the given mode.
+void checkoutFile(Repo r, string rel, FileRef f)
+{
+    import std.conv : octal;
+    checkSafePath(rel);
+    prepareParents(r, rel);
+    auto full = buildPath(r.workTree, rel);
+    stat_t st;
+    if (statPath(full, st))
+    {
+        if (S_ISDIR(st.st_mode)) rmdirRecurse(full);
+        else remove(full);
+    }
+    if (f.mode == octal!160000) { mkdirRecurse(full); return; }
+    auto data = readTyped(r, f.id, "blob").data;
+    if (f.mode == octal!120000) symlink(cast(string) data.idup, full);
+    else
+    {
+        write(full, data);
+        if (f.mode == octal!100755) setAttributes(full, octal!755);
+    }
+}
