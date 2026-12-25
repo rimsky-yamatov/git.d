@@ -82,3 +82,22 @@ unittest
     auto h = parseHeader(bytes, 0);
     assert(h.type == 3 && h.size == 100_000 && h.dataPos == bytes.length);
 }
+
+/// Builds a version 2 pack containing the objects without deltas.
+ubyte[] buildPack(Obj[] objects)
+{
+    auto r = appender!(ubyte[]);
+    r.put(cast(const(ubyte)[]) "PACK");
+    r.put(put32(2));
+    r.put(put32(objects.length));
+    foreach (o; objects)
+    {
+        auto type = cast(int) typeNames[].countUntil(o.type);
+        r.put(entryHeader(type, o.data.length));
+        r.put(deflateBytes(o.data));
+    }
+    import std.digest.sha : sha1Of;
+    auto sum = sha1Of(r[]);
+    r.put(sum[]);
+    return r[];
+}
