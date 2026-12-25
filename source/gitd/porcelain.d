@@ -629,3 +629,24 @@ int cmdCheckout(string[] args)
 }
 
 shared static this() { register("checkout", "checkout [-f] [-b <name>] <rev> [-- <path>...]", &cmdCheckout); }
+
+int cmdSwitch(string[] args)
+{
+    auto create = takeValues(args, "-c");
+    auto detach = takeFlag(args, "--detach");
+    auto rest = operands(args);
+    auto repo = openRepo();
+    needWorkTree(repo);
+    if (create.length)
+    {
+        createBranch(repo, create[0], rest.length ? rest[0] : "HEAD");
+        switchTo(repo, create[0]);
+        return 0;
+    }
+    enforceGit(rest.length == 1, "usage: switch [-c <name>] <branch>");
+    enforceGit(detach || resolveRef(repo, "refs/heads/" ~ rest[0]) !is null, "invalid reference: " ~ rest[0]);
+    switchTo(repo, rest[0]);
+    return 0;
+}
+
+shared static this() { register("switch", "switch [-c <name>] [--detach] <branch>", &cmdSwitch); }
