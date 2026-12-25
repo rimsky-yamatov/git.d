@@ -84,3 +84,18 @@ TreeEntry[] parseTree(const(ubyte)[] d)
     }
     return result;
 }
+
+/// Encodes entries, sorting directories as if they ended with a slash.
+ubyte[] buildTree(TreeEntry[] entries)
+{
+    static string sortKey(TreeEntry e) { return e.mode == 0x4000 ? e.name ~ "/" : e.name; }
+    entries.sort!((a, b) => sortKey(a) < sortKey(b));
+    ubyte[] r;
+    foreach (e; entries)
+    {
+        r ~= cast(const(ubyte)[]) format("%o %s", e.mode, e.name);
+        r ~= 0;
+        r ~= fromHex(e.id);
+    }
+    return r;
+}
