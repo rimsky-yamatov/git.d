@@ -18,3 +18,24 @@ string sectionName(string header)
     auto sub = header[q + 1 .. header.lastIndexOf('"')];
     return header[0 .. q].strip.toLower ~ "." ~ sub.replace(`\"`, `"`).replace(`\\`, `\`);
 }
+
+/// Removes quotes, escapes and trailing comments from a raw value.
+string parseValue(string raw)
+{
+    auto r = appender!string;
+    bool quoted;
+    auto s = raw.strip;
+    for (size_t i; i < s.length; i++)
+    {
+        char c = s[i];
+        if (c == '"') quoted = !quoted;
+        else if (c == '\\' && i + 1 < s.length)
+        {
+            c = s[++i];
+            r.put(c == 'n' ? '\n' : c == 't' ? '\t' : c);
+        }
+        else if (!quoted && (c == '#' || c == ';')) break;
+        else r.put(c);
+    }
+    return r[].stripRight;
+}
