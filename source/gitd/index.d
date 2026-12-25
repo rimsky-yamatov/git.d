@@ -113,3 +113,6 @@ void putEntry(ref IndexEntry[] entries, IndexEntry n)
         && !n.path.startsWith(e.path ~ "/")).array;
     entries ~= n;
 }
+
+/// Mode of a submodule (gitlink) entry: 160000 octal.
+enum gitlinkMode = 0xe000;
