@@ -595,3 +595,37 @@ void restorePaths(Repo repo, string[] paths, FileRef[string] source, bool toInde
     }
     if (toIndex) saveIndex(repo, entries);
 }
+
+int cmdCheckout(string[] args)
+{
+    auto force = takeFlag(args, "-f", "--force");
+    auto create = takeValues(args, "-b");
+    auto repo = openRepo();
+    needWorkTree(repo);
+    auto sep = args.countUntil("--");
+    if (sep >= 0)
+    {
+        auto before = operands(args[0 .. sep]);
+        auto source = before.length ? commitFiles(repo, resolveCommit(repo, before[0])) : indexFiles(repo);
+        restorePaths(repo, args[sep + 1 .. $], source, before.length > 0, true);
+        return 0;
+    }
+    auto rest = operands(args);
+    if (create.length)
+    {
+        auto start = rest.length ? rest[0] : "HEAD";
+        if (resolveRef(repo, "HEAD") is null && !rest.length)
+        {
+            setSymbolic(repo, "HEAD", "refs/heads/" ~ create[0]);
+            return 0;
+        }
+        createBranch(repo, create[0], start);
+        switchTo(repo, create[0], force);
+        return 0;
+    }
+    enforceGit(rest.length == 1, "usage: checkout [-f] [-b <name>] <rev>");
+    switchTo(repo, rest[0], force);
+    return 0;
+}
+
+shared static this() { register("checkout", "checkout [-f] [-b <name>] <rev> [-- <path>...]", &cmdCheckout); }
