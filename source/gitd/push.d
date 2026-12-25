@@ -29,3 +29,14 @@ void reachable(Repo r, string start, ref bool[string] seen, ref string[] order)
             stack = stack ~ (cast(string) o.data[7 .. 47].idup);
     }
 }
+
+/// A requested change of one remote ref; newId is null to delete.
+struct RefUpdate
+{
+    string name;
+    string newId;
+    bool force;
+    string oldId;
+}
+
+enum zeroId = "0000000000000000000000000000000000000000";
