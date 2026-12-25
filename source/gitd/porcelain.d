@@ -30,3 +30,40 @@ int cmdAdd(string[] args)
 }
 
 shared static this() { register("add", "add [-A] <path>...", &cmdAdd); }
+
+int cmdRm(string[] args)
+{
+    auto cached = takeFlag(args, "--cached");
+    auto recurse = takeFlag(args, "-r");
+    auto force = takeFlag(args, "-f", "--force");
+    auto repo = openRepo();
+    needWorkTree(repo);
+    auto entries = loadIndex(repo);
+    auto head = commitFiles(repo, resolveRef(repo, "HEAD"));
+    string[] doomed;
+    foreach (arg; operands(args))
+    {
+        auto spec = repoPath(repo, arg);
+        auto found = entries.filter!(e => underSpec(e.path, spec)).array;
+        enforceGit(found.length > 0, "pathspec '" ~ arg ~ "' did not match any files");
+        enforceGit(recurse || (found.length == 1 && found[0].path == spec),
+            "not removing '" ~ arg ~ "' recursively without -r");
+        foreach (e; found)
+        {
+            if (!force && !cached && exists(buildPath(repo.workTree, e.path)))
+                enforceGit(e.path in head && head[e.path].id == e.id && !differs(repo, e.path, e.id, e.mode),
+                    "'" ~ e.path ~ "' has changes (use --cached or -f)");
+            doomed ~= e.path;
+        }
+    }
+    foreach (path; doomed)
+    {
+        if (!cached) deleteWorkFile(repo, path);
+        removePath(entries, path);
+        writeln("rm '", path, "'");
+    }
+    saveIndex(repo, entries);
+    return 0;
+}
+
+shared static this() { register("rm", "rm [--cached] [-r] [-f] <path>...", &cmdRm); }
