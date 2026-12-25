@@ -16,3 +16,13 @@ A Git reimplementation written in D.
 make            # builds ./gitd
 make test       # unit and interoperability tests
 ```
+
+## Quick start
+
+```sh
+gitd init demo && cd demo
+echo hello > a
+gitd add a
+gitd commit -m "first"
+gitd log --oneline
+```
