@@ -254,3 +254,24 @@ int cmdUpdateRef(string[] args)
 }
 
 shared static this() { register("update-ref", "update-ref [-d] <ref> [<value>]", &cmdUpdateRef); }
+
+int cmdSymbolicRef(string[] args)
+{
+    auto shortName = takeFlag(args, "--short");
+    auto rest = operands(args);
+    auto repo = openRepo();
+    enforceGit(rest.length == 1 || rest.length == 2, "usage: symbolic-ref <name> [<ref>]");
+    enforceGit(rest[0] == "HEAD", "only HEAD is supported");
+    if (rest.length == 2)
+    {
+        enforceGit(rest[1].startsWith("refs/"), "refusing to point HEAD outside of refs/");
+        setSymbolic(repo, rest[0], rest[1]);
+        return 0;
+    }
+    auto target = symbolicTarget(repo, rest[0]);
+    enforceGit(target !is null, "ref HEAD is not a symbolic ref");
+    writeln(shortName ? target.chompPrefix("refs/heads/") : target);
+    return 0;
+}
+
+shared static this() { register("symbolic-ref", "symbolic-ref [--short] HEAD [<ref>]", &cmdSymbolicRef); }
