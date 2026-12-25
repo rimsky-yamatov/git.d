@@ -242,3 +242,26 @@ int cmdLog(string[] args)
 }
 
 shared static this() { register("log", "log [--oneline] [-n <count>] [<rev>...]", &cmdLog); }
+
+/// Files of the index at stage zero.
+FileRef[string] indexFiles(Repo repo)
+{
+    FileRef[string] r;
+    foreach (e; loadIndex(repo))
+        if (e.stage == 0) r[e.path] = FileRef(e.mode, e.id);
+    return r;
+}
+
+/// Tracked files as they currently are on disk.
+FileRef[string] diskFiles(Repo repo)
+{
+    FileRef[string] r;
+    foreach (e; loadIndex(repo))
+    {
+        if (e.stage != 0) continue;
+        if (!exists(buildPath(repo.workTree, e.path)) && !isLink(repo, e.path)) continue;
+        auto now = entryFor(repo, e.path, false);
+        r[e.path] = FileRef(now.mode, now.id);
+    }
+    return r;
+}
