@@ -52,3 +52,25 @@ Pattern[] rootPatterns(Repo r)
 {
     return parseIgnore(readTextOr(buildPath(r.gitDir, "info", "exclude"), ""));
 }
+
+/// Recursively lists files below dir, skipping ignored ones.
+void scanDir(Repo r, string dir, Pattern[] patterns, ref string[] result, const bool[string] tracked)
+{
+    auto full = dir.length ? buildPath(r.workTree, dir) : r.workTree;
+    auto base = dir.length ? dir ~ "/" : "";
+    patterns = patterns ~ parseIgnore(readTextOr(buildPath(full, ".gitignore"), ""), base);
+    foreach (e; dirEntries(full, SpanMode.shallow, false))
+    {
+        auto name = baseName(e.name);
+        if (name == ".git") continue;
+        auto rel = base ~ name;
+        bool directory = !e.isSymlink && e.isDir;
+        bool keep = rel in tracked || (directory && tracked.byKey.any!(t => t.startsWith(rel ~ "/")));
+        if (!keep && isIgnored(patterns, rel, directory)) continue;
+        if (directory)
+        {
+            if (!exists(buildPath(e.name, ".git"))) scanDir(r, rel, patterns, result, tracked);
+        }
+        else result ~= rel;
+    }
+}
