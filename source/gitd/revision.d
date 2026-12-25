@@ -41,3 +41,16 @@ string resolveName(Repo r, string name)
     enforceGit(matches.length < 2, "short object ID " ~ name ~ " is ambiguous");
     return matches.length ? matches[0] : null;
 }
+
+/// Follows annotated tags until a non-tag object.
+string peel(Repo r, string id)
+{
+    while (true)
+    {
+        auto o = readObject(r, id);
+        if (o.type != "tag") return id;
+        auto text = cast(string) o.data.idup;
+        enforceGit(text.startsWith("object ") && text.length > 47, "corrupt tag");
+        id = text[7 .. 47];
+    }
+}
