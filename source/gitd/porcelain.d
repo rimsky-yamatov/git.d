@@ -454,3 +454,54 @@ void printStatus(Repo repo, Status s)
     if (!s.staged.length && !s.unstaged.length && !s.untracked.length && !s.unmerged.length)
         writeln("nothing to commit, working tree clean");
 }
+
+int cmdBranch(string[] args)
+{
+    auto force = takeFlag(args, "-D");
+    auto remove_ = takeFlag(args, "-d") || force;
+    auto rename_ = takeFlag(args, "-m");
+    auto remotes = takeFlag(args, "-r");
+    auto rest = operands(args);
+    auto repo = openRepo();
+    auto current = currentBranch(repo);
+    if (remove_)
+    {
+        foreach (name; rest)
+        {
+            auto full = "refs/heads/" ~ name;
+            auto id = resolveRef(repo, full);
+            enforceGit(id !is null, "branch '" ~ name ~ "' not found");
+            enforceGit(name != current, "cannot delete the checked out branch");
+            enforceGit(force || isAncestor(repo, id, resolveCommit(repo, "HEAD")),
+                "the branch '" ~ name ~ "' is not fully merged (use -D)");
+            deleteRef(repo, full);
+            writefln("Deleted branch %s (was %s).", name, id[0 .. 7]);
+        }
+    }
+    else if (rename_)
+    {
+        enforceGit(current !is null && rest.length == 1, "usage: branch -m <new-name>");
+        auto to_ = "refs/heads/" ~ rest[0];
+        enforceGit(resolveRef(repo, to_) is null, "a branch named '" ~ rest[0] ~ "' already exists");
+        auto id = resolveRef(repo, "HEAD");
+        if (id !is null)
+        {
+            updateRef(repo, to_, id);
+            deleteRef(repo, "refs/heads/" ~ current);
+        }
+        setSymbolic(repo, "HEAD", to_);
+    }
+    else if (rest.length) createBranch(repo, rest[0], rest.length > 1 ? rest[1] : "HEAD");
+    else
+    {
+        auto prefix = remotes ? "refs/remotes/" : "refs/heads/";
+        foreach (name; listRefs(repo, prefix).keys.sort)
+        {
+            auto short_ = name[prefix.length .. $];
+            writeln(!remotes && short_ == current ? "* " : "  ", short_);
+        }
+    }
+    return 0;
+}
+
+shared static this() { register("branch", "branch [-d|-D|-m|-r] [<name> [<start>]]", &cmdBranch); }
