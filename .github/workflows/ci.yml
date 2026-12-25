@@ -21,3 +21,5 @@ jobs:
           compiler: ldc-latest
       - name: Build
         run: make gitd
+      - name: Unit tests
+        run: make unit
