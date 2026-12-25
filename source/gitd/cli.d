@@ -17,3 +17,33 @@ void register(string name, string usage, int function(string[]) run)
 {
     commands[name] = Command(usage, run);
 }
+
+/// Runs the requested command and maps errors to exit status 128.
+int dispatch(string[] args)
+{
+    try
+    {
+        while (args.length >= 2 && args[0] == "-C")
+        {
+            import std.file : chdir;
+            chdir(args[1]);
+            args = args[2 .. $];
+        }
+        auto name = args.length ? args[0] : "help";
+        if (name == "--version") name = "version";
+        if (name == "--help" || name == "-h") name = "help";
+        auto command = name in commands;
+        enforceGit(command !is null, "'" ~ name ~ "' is not a gitd command");
+        return command.run(args.length ? args[1 .. $] : null);
+    }
+    catch (GitError e)
+    {
+        stderr.writeln("fatal: ", e.msg);
+        return 128;
+    }
+    catch (Exception e)
+    {
+        stderr.writeln("fatal: ", e.msg);
+        return 128;
+    }
+}
