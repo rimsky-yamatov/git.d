@@ -50,3 +50,11 @@ Obj readObject(Repo r, string id)
     }
     throw new GitError("object not found: " ~ id);
 }
+
+/// Loads an object and checks its type.
+Obj readTyped(Repo r, string id, string type)
+{
+    auto o = readObject(r, id);
+    enforceGit(o.type == type, id ~ " is a " ~ o.type ~ ", not a " ~ type);
+    return o;
+}
