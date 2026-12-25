@@ -90,3 +90,18 @@ unittest
     assert(wildMatch("**/x", "a/b/x"));
     assert(wildMatch("a[0-9]?", "a1z"));
 }
+
+/// The last matching pattern wins.
+bool isIgnored(const Pattern[] patterns, string path, bool isDir)
+{
+    bool ignored;
+    foreach (p; patterns)
+    {
+        if (p.dirOnly && !isDir) continue;
+        if (!path.startsWith(p.base)) continue;
+        auto rel = path[p.base.length .. $];
+        auto target = p.anchored ? rel : baseName(rel);
+        if (wildMatch(p.glob, target)) ignored = !p.negated;
+    }
+    return ignored;
+}
