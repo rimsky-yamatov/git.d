@@ -208,3 +208,29 @@ string shellQuote(string s)
 {
     return "'" ~ s.replace("'", `'\''`) ~ "'";
 }
+
+/// Supports http(s), ssh URLs, scp syntax, file URLs and local paths.
+Connection connect(string url, string service)
+{
+    if (url.startsWith("http://") || url.startsWith("https://"))
+        return new HttpConnection(url, service);
+    if (url.startsWith("file://")) url = url[7 .. $];
+    else if (url.startsWith("ssh://"))
+    {
+        auto rest = url[6 .. $];
+        auto slash = rest.indexOf('/');
+        enforceGit(slash > 0, "bad ssh URL");
+        auto host = rest[0 .. slash];
+        string[] port;
+        auto colon = host.lastIndexOf(':');
+        if (colon > 0) { port = ["-p", host[colon + 1 .. $]]; host = host[0 .. colon]; }
+        return sshConnect(host, port, rest[slash .. $], service);
+    }
+    else if (!exists(url) && url.indexOf(':') > 0)
+    {
+        auto colon = url.indexOf(':');
+        return sshConnect(url[0 .. colon], null, url[colon + 1 .. $], service);
+    }
+    enforceGit(exists(url), "'" ~ url ~ "' does not appear to be a git repository");
+    return new ProcessConnection([service, absolutePath(url)]);
+}
