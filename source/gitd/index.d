@@ -76,3 +76,13 @@ ubyte[] buildIndexFile(IndexEntry[] entries)
     r.put(sum[]);
     return r[];
 }
+
+unittest
+{
+    IndexEntry e;
+    e.mode = 33188;
+    e.id = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
+    e.path = "dir/file";
+    auto back = parseIndex(buildIndexFile([e]));
+    assert(back.length == 1 && back[0].path == "dir/file" && back[0].mode == 33188);
+}
