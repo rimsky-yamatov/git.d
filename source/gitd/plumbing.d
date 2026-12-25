@@ -233,3 +233,24 @@ int cmdShowRef(string[] args)
 }
 
 shared static this() { register("show-ref", "show-ref", &cmdShowRef); }
+
+int cmdUpdateRef(string[] args)
+{
+    auto remove_ = takeFlag(args, "-d");
+    auto rest = operands(args);
+    auto repo = openRepo();
+    enforceGit(rest.length == (remove_ ? 1 : 2), "usage: update-ref (-d <ref> | <ref> <value>)");
+    if (remove_)
+    {
+        enforceGit(rest[0].startsWith("refs/"), "refusing to delete " ~ rest[0]);
+        deleteRef(repo, rest[0]);
+    }
+    else
+    {
+        enforceGit(rest[0] == "HEAD" || rest[0].startsWith("refs/"), "not a ref: " ~ rest[0]);
+        updateRef(repo, rest[0], revParse(repo, rest[1]));
+    }
+    return 0;
+}
+
+shared static this() { register("update-ref", "update-ref [-d] <ref> [<value>]", &cmdUpdateRef); }
