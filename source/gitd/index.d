@@ -11,3 +11,9 @@ struct IndexEntry
     int stage;
     string path;
 }
+
+/// Index order: path bytes first, then merge stage.
+void sortIndex(ref IndexEntry[] e)
+{
+    e.sort!((a, b) => a.path == b.path ? a.stage < b.stage : a.path < b.path);
+}
