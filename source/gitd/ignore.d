@@ -82,3 +82,11 @@ bool wildMatch(string pat, string s)
     if (pat[0] == '\\' && pat.length > 1) pat = pat[1 .. $];
     return pat[0] == s[0] && wildMatch(pat[1 .. $], s[1 .. $]);
 }
+
+unittest
+{
+    assert(wildMatch("*.o", "a.o"));
+    assert(!wildMatch("*.o", "d/a.o"));
+    assert(wildMatch("**/x", "a/b/x"));
+    assert(wildMatch("a[0-9]?", "a1z"));
+}
