@@ -23,3 +23,14 @@ string[] haveList(Repo r, size_t limit = 512)
     }
     return result;
 }
+
+/// Want lines, a flush, have lines and done.
+ubyte[] uploadRequest(string[] wants, string[] haves)
+{
+    ubyte[] r;
+    foreach (i, w; wants)
+        r ~= pkt("want " ~ w ~ (i == 0 ? " side-band-64k ofs-delta agent=gitd" : "") ~ "\n");
+    r ~= cast(const(ubyte)[]) flushPkt;
+    foreach (h; haves) r ~= pkt("have " ~ h ~ "\n");
+    return r ~ pkt("done\n");
+}
