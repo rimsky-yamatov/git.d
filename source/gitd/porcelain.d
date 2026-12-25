@@ -694,3 +694,25 @@ int cmdReset(string[] args)
 }
 
 shared static this() { register("reset", "reset [--soft|--mixed|--hard] [<rev>] [<path>...]", &cmdReset); }
+
+/// Rewrites the index to match files without touching the disk.
+void resetIndex(Repo repo, FileRef[string] files)
+{
+    IndexEntry[string] old;
+    foreach (e; loadIndex(repo))
+        if (e.stage == 0) old[e.path] = e;
+    IndexEntry[] entries;
+    foreach (path, f; files)
+    {
+        if (path in old && old[path].id == f.id && old[path].mode == f.mode) entries ~= old[path];
+        else
+        {
+            IndexEntry e;
+            e.path = path;
+            e.mode = f.mode;
+            e.id = f.id;
+            entries ~= e;
+        }
+    }
+    saveIndex(repo, entries);
+}
