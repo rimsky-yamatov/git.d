@@ -186,3 +186,40 @@ void clearMergeState(Repo repo)
         if (exists(p)) remove(p);
     }
 }
+
+/// Formats a signature timestamp like git log does.
+string formatDate(string sig)
+{
+    import std.conv : to;
+    import core.time : dur;
+    import std.datetime.systime : SysTime, unixTimeToStdTime;
+    import std.datetime.timezone : SimpleTimeZone;
+    auto parts = sig.split(" ");
+    auto zone = parts[$ - 1];
+    auto sign = zone[0] == '-' ? -1 : 1;
+    auto offset = sign * (zone[1 .. 3].to!int * 60 + zone[3 .. 5].to!int);
+    auto t = SysTime(unixTimeToStdTime(parts[$ - 2].to!long),
+        new immutable SimpleTimeZone(dur!"minutes"(offset)));
+    static immutable days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    static immutable months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return format("%s %s %s %02d:%02d:%02d %s %s", days[t.dayOfWeek], months[t.month - 1], t.day,
+        t.hour, t.minute, t.second, t.year, zone);
+}
+
+/// Prints one commit in the medium or oneline format.
+void printCommit(Repo repo, string id, bool oneline)
+{
+    auto c = readCommit(repo, id);
+    auto lines = c.message.stripRight.splitLines;
+    if (oneline)
+    {
+        writeln(id[0 .. 7], " ", lines.length ? lines[0] : "");
+        return;
+    }
+    writeln("commit ", id);
+    if (c.parents.length > 1) writeln("Merge: ", c.parents.map!(p => p[0 .. 7]).join(" "));
+    writeln("Author: ", c.author[0 .. c.author.lastIndexOf('>') + 1]);
+    writeln("Date:   ", formatDate(c.author));
+    writeln();
+    foreach (l; lines) writeln("    ", l);
+}
