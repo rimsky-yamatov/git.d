@@ -56,3 +56,36 @@ int cmdHashObject(string[] args)
 }
 
 shared static this() { register("hash-object", "hash-object [-w] [-t <type>] [--stdin] <file>...", &cmdHashObject); }
+
+int cmdCatFile(string[] args)
+{
+    auto pretty = takeFlag(args, "-p");
+    auto type = takeFlag(args, "-t");
+    auto size = takeFlag(args, "-s");
+    auto exists_ = takeFlag(args, "-e");
+    auto rest = operands(args);
+    auto repo = openRepo();
+    enforceGit(rest.length == (pretty || type || size || exists_ ? 1 : 2), "usage: cat-file (-p|-t|-s|-e|<type>) <object>");
+    auto id = revParse(repo, rest[$ - 1]);
+    if (exists_) return hasObject(repo, id) ? 0 : 1;
+    auto o = readObject(repo, id);
+    if (type) writeln(o.type);
+    else if (size) writeln(o.data.length);
+    else if (pretty && o.type == "tree")
+        foreach (e; parseTree(o.data))
+            writefln("%06o %s %s\t%s", e.mode, typeOfMode(e.mode), e.id, e.name);
+    else
+    {
+        if (!pretty) enforceGit(o.type == rest[0], "bad file");
+        stdout.rawWrite(o.data);
+    }
+    return 0;
+}
+
+/// Object type implied by a tree entry mode.
+string typeOfMode(uint mode)
+{
+    return mode == 0x4000 ? "tree" : mode == 0xe000 ? "commit" : "blob";
+}
+
+shared static this() { register("cat-file", "cat-file (-p|-t|-s|-e) <object>", &cmdCatFile); }
