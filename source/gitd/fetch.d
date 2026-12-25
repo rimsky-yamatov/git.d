@@ -66,3 +66,15 @@ const(ubyte)[] skipAcks(const(ubyte)[] s)
     }
     return s;
 }
+
+/// Maps remote branches under refs/remotes/<remote>/ and copies tags.
+void updateTracking(Repo r, string remote, Advert advert)
+{
+    foreach (name, id; advert.refs)
+    {
+        if (name.startsWith("refs/heads/"))
+            updateRef(r, "refs/remotes/" ~ remote ~ "/" ~ name[11 .. $], id);
+        else if (name.startsWith("refs/tags/") && resolveRef(r, name) is null)
+            updateRef(r, name, id);
+    }
+}
