@@ -68,3 +68,18 @@ unittest
     auto e = parseConfig("[core]\n\tbare = false # no\n[remote \"origin\"]\nurl=\"a#b\"\n");
     assert(e == [Entry("core.bare", "false"), Entry("remote.origin.url", "a#b")]);
 }
+
+/// Splits a key into its header line and variable name.
+void splitKey(string key, out string header, out string name)
+{
+    auto first = key.indexOf('.');
+    auto last = key.lastIndexOf('.');
+    enforceGit(first > 0, "key does not contain a section: " ~ key);
+    name = key[last + 1 .. $];
+    if (first == last) header = "[" ~ key[0 .. first] ~ "]";
+    else
+    {
+        auto sub = key[first + 1 .. last].replace(`\`, `\\`).replace(`"`, `\"`);
+        header = "[" ~ key[0 .. first] ~ " \"" ~ sub ~ "\"]";
+    }
+}
