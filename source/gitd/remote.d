@@ -24,3 +24,31 @@ int cmdLsRemote(string[] args)
 }
 
 shared static this() { register("ls-remote", "ls-remote <repository>", &cmdLsRemote); }
+
+int cmdRemote(string[] args)
+{
+    auto verbose = takeFlag(args, "-v");
+    auto rest = operands(args);
+    auto repo = openRepo();
+    if (rest.length == 0)
+    {
+        import gitd.config : parseConfig;
+        foreach (e; parseConfig(readTextOr(buildPath(repo.gitDir, "config"), "")))
+        {
+            if (!e.key.startsWith("remote.") || !e.key.endsWith(".url")) continue;
+            auto name = e.key[7 .. $ - 4];
+            writeln(verbose ? name ~ "\t" ~ e.value : name);
+        }
+        return 0;
+    }
+    enforceGit(rest.length == 3 && ["add", "set-url"].canFind(rest[0]), "usage: remote [add|set-url] <name> <url>");
+    checkRefName("refs/remotes/" ~ rest[1]);
+    auto exists_ = getConfig(repo, "remote." ~ rest[1] ~ ".url") !is null;
+    enforceGit(exists_ == (rest[0] == "set-url"), exists_ ? "remote already exists" : "no such remote");
+    putConfig(repo, "remote." ~ rest[1] ~ ".url", rest[2]);
+    if (rest[0] == "add")
+        putConfig(repo, "remote." ~ rest[1] ~ ".fetch", "+refs/heads/*:refs/remotes/" ~ rest[1] ~ "/*");
+    return 0;
+}
+
+shared static this() { register("remote", "remote [-v] [add|set-url <name> <url>]", &cmdRemote); }
