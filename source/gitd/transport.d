@@ -234,3 +234,11 @@ Connection connect(string url, string service)
     enforceGit(exists(url), "'" ~ url ~ "' does not appear to be a git repository");
     return new ProcessConnection([service, absolutePath(url)]);
 }
+
+/// Runs the service on a remote host; refuses option-like host names.
+Connection sshConnect(string host, string[] port, string path, string service)
+{
+    enforceGit(host.length && host[0] != '-', "strange hostname blocked: " ~ host);
+    auto ssh = environment.get("GIT_SSH", "ssh");
+    return new ProcessConnection([ssh] ~ port ~ [host, service ~ " " ~ shellQuote(path)]);
+}
