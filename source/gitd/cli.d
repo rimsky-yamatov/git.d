@@ -63,3 +63,20 @@ bool takeFlag(ref string[] args, string[] names...)
     }
     return found;
 }
+
+/// Removes "name value" pairs and returns all values.
+string[] takeValues(ref string[] args, string name)
+{
+    string[] values;
+    for (size_t i; i < args.length && args[i] != "--";)
+    {
+        if (args[i] == name)
+        {
+            enforceGit(i + 1 < args.length, "option " ~ name ~ " requires a value");
+            values ~= args[i + 1];
+            args = args[0 .. i] ~ args[i + 2 .. $];
+        }
+        else i++;
+    }
+    return values;
+}
