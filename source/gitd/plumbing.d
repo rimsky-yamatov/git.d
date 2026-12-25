@@ -34,3 +34,25 @@ int cmdInit(string[] args)
 }
 
 shared static this() { register("init", "init [--bare] [-b <branch>] [<dir>]", &cmdInit); }
+
+int cmdHashObject(string[] args)
+{
+    auto store = takeFlag(args, "-w");
+    auto types = takeValues(args, "-t");
+    auto type = types.length ? types[0] : "blob";
+    enforceGit(["blob", "tree", "commit", "tag"].canFind(type), "invalid object type");
+    auto stdinMode = takeFlag(args, "--stdin");
+    ubyte[][] inputs;
+    if (stdinMode)
+    {
+        ubyte[] data;
+        foreach (chunk; stdin.byChunk(65536)) data ~= chunk;
+        inputs ~= data;
+    }
+    foreach (file; operands(args)) inputs ~= readBytes(file);
+    foreach (data; inputs)
+        writeln(store ? writeObject(openRepo(), type, data) : objectId(type, data));
+    return 0;
+}
+
+shared static this() { register("hash-object", "hash-object [-w] [-t <type>] [--stdin] <file>...", &cmdHashObject); }
