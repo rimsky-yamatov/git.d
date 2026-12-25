@@ -399,3 +399,29 @@ Status computeStatus(Repo repo)
     s.untracked = listWorkFiles(repo).filter!(f => f !in known).array;
     return s;
 }
+
+int cmdStatus(string[] args)
+{
+    auto brief = takeFlag(args, "-s", "--short", "--porcelain");
+    auto repo = openRepo();
+    needWorkTree(repo);
+    auto s = computeStatus(repo);
+    if (brief)
+    {
+        bool[string] paths;
+        foreach (p; s.staged.byKey) paths[p] = true;
+        foreach (p; s.unstaged.byKey) paths[p] = true;
+        foreach (p; s.unmerged) paths[p] = true;
+        foreach (p; paths.keys.sort)
+        {
+            if (s.unmerged.canFind(p)) writeln("UU ", p);
+            else writeln(s.staged.get(p, ' '), s.unstaged.get(p, ' '), " ", p);
+        }
+        foreach (p; s.untracked) writeln("?? ", p);
+        return 0;
+    }
+    printStatus(repo, s);
+    return 0;
+}
+
+shared static this() { register("status", "status [-s]", &cmdStatus); }
