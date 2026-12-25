@@ -11,3 +11,13 @@ int cmdVersion(string[] args)
 }
 
 shared static this() { register("version", "version", &cmdVersion); }
+
+int cmdHelp(string[] args)
+{
+    writeln("usage: gitd [-C <path>] <command> [<args>]\n");
+    foreach (name; commands.keys.sort)
+        writeln("   ", commands[name].usage);
+    return 0;
+}
+
+shared static this() { register("help", "help", &cmdHelp); }
