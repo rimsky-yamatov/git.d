@@ -782,3 +782,24 @@ int mergeCommit(Repo repo, string theirs, string label, bool noFastForward)
     writeln("Merge made commit ", id[0 .. 7]);
     return 0;
 }
+
+int cmdMerge(string[] args)
+{
+    auto noff = takeFlag(args, "--no-ff");
+    auto abort = takeFlag(args, "--abort");
+    auto rest = operands(args);
+    auto repo = openRepo();
+    needWorkTree(repo);
+    if (abort)
+    {
+        enforceGit(exists(buildPath(repo.gitDir, "MERGE_HEAD")), "there is no merge to abort");
+        auto files = commitFiles(repo, resolveRef(repo, "HEAD"));
+        switchFiles(repo, files, files, true);
+        clearMergeState(repo);
+        return 0;
+    }
+    enforceGit(rest.length == 1, "usage: merge [--no-ff] <commit>");
+    return mergeCommit(repo, resolveCommit(repo, rest[0]), rest[0], noff);
+}
+
+shared static this() { register("merge", "merge [--no-ff] [--abort] <commit>", &cmdMerge); }
