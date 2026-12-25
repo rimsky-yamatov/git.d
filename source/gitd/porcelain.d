@@ -650,3 +650,20 @@ int cmdSwitch(string[] args)
 }
 
 shared static this() { register("switch", "switch [-c <name>] [--detach] <branch>", &cmdSwitch); }
+
+int cmdRestore(string[] args)
+{
+    auto staged = takeFlag(args, "--staged", "-S");
+    auto sources = takeValues(args, "--source");
+    auto rest = operands(args);
+    enforceGit(rest.length > 0, "you must specify path(s) to restore");
+    auto repo = openRepo();
+    needWorkTree(repo);
+    FileRef[string] source;
+    if (sources.length) source = commitFiles(repo, resolveCommit(repo, sources[0]));
+    else source = staged ? commitFiles(repo, resolveRef(repo, "HEAD")) : indexFiles(repo);
+    restorePaths(repo, rest, source, staged, !staged);
+    return 0;
+}
+
+shared static this() { register("restore", "restore [--staged] [--source <rev>] <path>...", &cmdRestore); }
