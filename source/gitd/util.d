@@ -162,3 +162,10 @@ void writeAtomic(string path, const(void)[] data)
     scope (failure) if (exists(tmp)) remove(tmp);
     rename(tmp, path);
 }
+
+/// Reads a small text file, or returns fallback when it is missing.
+string readTextOr(string path, string fallback = null)
+{
+    if (!exists(path) || !isFile(path)) return fallback;
+    return cast(string) read(path);
+}
