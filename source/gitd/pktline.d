@@ -35,3 +35,10 @@ Packet readPacket(ref const(ubyte)[] s)
     s = s[len .. $];
     return p;
 }
+
+/// Decodes the hexadecimal length.
+size_t packetLength(const(ubyte)[] four)
+{
+    auto b = fromHex(cast(const(char)[]) four);
+    return (b[0] << 8) | b[1];
+}
