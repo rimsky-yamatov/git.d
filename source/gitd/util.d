@@ -65,3 +65,11 @@ unittest
     assert(!isHexId("e69de29"));
     assert(!isHexId("Z69de29bb2d1d6434b8b29ae775ad8c2e48c5391"));
 }
+
+/// SHA-1 of data as a hex string.
+string sha1Hex(const(ubyte)[] data)
+{
+    import std.digest.sha : sha1Of;
+    auto d = sha1Of(data);
+    return toHex(d[]);
+}
