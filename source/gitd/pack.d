@@ -164,3 +164,34 @@ IndexRecord[] scanPack(const(ubyte)[] p, Obj delegate(string) external = null)
     }
     return records;
 }
+
+/// Serialises the .idx file that accompanies a pack.
+ubyte[] buildIndex(IndexRecord[] records, const(ubyte)[] packSum)
+{
+    records.sort!((a, b) => a.id < b.id);
+    auto r = appender!(ubyte[]);
+    r.put(cast(ubyte[])[0xff, 't', 'O', 'c']);
+    r.put(put32(2));
+    uint[256] fan;
+    foreach (rec; records) fan[fromHex(rec.id[0 .. 2])[0]]++;
+    uint total;
+    foreach (f; fan) { total += f; r.put(put32(total)); }
+    foreach (rec; records) r.put(fromHex(rec.id));
+    foreach (rec; records) r.put(put32(rec.crc));
+    ubyte[] large;
+    foreach (rec; records)
+    {
+        if (rec.offset < 0x8000_0000) r.put(put32(rec.offset));
+        else
+        {
+            r.put(put32(0x8000_0000 | (large.length / 8)));
+            large ~= put32(rec.offset >> 32) ~ put32(rec.offset);
+        }
+    }
+    r.put(large);
+    r.put(packSum);
+    import std.digest.sha : sha1Of;
+    auto sum = sha1Of(r[]);
+    r.put(sum[]);
+    return r[];
+}
