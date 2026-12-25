@@ -23,3 +23,5 @@ jobs:
         run: make gitd
       - name: Unit tests
         run: make unit
+      - name: Integration tests
+        run: sh tests/run.sh
