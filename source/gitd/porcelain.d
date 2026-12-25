@@ -336,3 +336,33 @@ int cmdDiff(string[] args)
 }
 
 shared static this() { register("diff", "diff [--cached] [--name-only] [<rev> [<rev>]] [<path>...]", &cmdDiff); }
+
+int cmdShow(string[] args)
+{
+    auto rest = operands(args);
+    auto repo = openRepo();
+    auto id = revParse(repo, rest.length ? rest[0] : "HEAD");
+    auto o = readObject(repo, id);
+    if (o.type != "commit")
+    {
+        stdout.rawWrite(o.data);
+        return 0;
+    }
+    printCommit(repo, id, false);
+    auto c = readCommit(repo, id);
+    if (c.parents.length > 1) return 0;
+    writeln();
+    auto left = commitFiles(repo, c.parents.length ? c.parents[0] : null);
+    auto right = commitFiles(repo, id);
+    bool[string] paths;
+    foreach (p; left.byKey) paths[p] = true;
+    foreach (p; right.byKey) paths[p] = true;
+    foreach (path; paths.keys.sort)
+    {
+        auto a = left.get(path, FileRef.init), b = right.get(path, FileRef.init);
+        if (a != b) printPatch(repo, path, a, b, false);
+    }
+    return 0;
+}
+
+shared static this() { register("show", "show [<object>]", &cmdShow); }
