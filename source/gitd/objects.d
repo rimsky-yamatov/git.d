@@ -58,3 +58,29 @@ Obj readTyped(Repo r, string id, string type)
     enforceGit(o.type == type, id ~ " is a " ~ o.type ~ ", not a " ~ type);
     return o;
 }
+
+/// One entry of a tree object.
+struct TreeEntry
+{
+    uint mode;
+    string name;
+    string id;
+}
+
+/// Decodes the binary tree format.
+TreeEntry[] parseTree(const(ubyte)[] d)
+{
+    TreeEntry[] result;
+    while (d.length)
+    {
+        auto space = d.countUntil(' ');
+        auto nul = d.countUntil(0);
+        enforceGit(space > 0 && nul > space && nul + 21 <= d.length, "corrupt tree");
+        uint mode;
+        foreach (c; d[0 .. space]) mode = mode * 8 + (c - '0');
+        result ~= TreeEntry(mode, (cast(const(char)[]) d[space + 1 .. nul]).idup,
+            toHex(d[nul + 1 .. nul + 21]));
+        d = d[nul + 21 .. $];
+    }
+    return result;
+}
