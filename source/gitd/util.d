@@ -49,3 +49,12 @@ unittest
     assert(toHex([0x00, 0xab, 0xff]) == "00abff");
     assert(fromHex("00abff") == cast(ubyte[])[0x00, 0xab, 0xff]);
 }
+
+/// True when s is a full 40 digit lower-case object id.
+bool isHexId(const(char)[] s)
+{
+    if (s.length != 40) return false;
+    foreach (char c; s)
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
+    return true;
+}
