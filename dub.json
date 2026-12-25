@@ -1,0 +1,8 @@
+{
+    "name": "gitd",
+    "description": "A Git reimplementation in D",
+    "license": "MIT",
+    "authors": ["rimsky-yamatov"],
+    "targetType": "executable",
+    "libs": ["z"]
+}
