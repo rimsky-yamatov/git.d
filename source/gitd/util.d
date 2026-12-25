@@ -43,3 +43,9 @@ ubyte[] fromHex(const(char)[] s)
         r[i] = cast(ubyte)(nibble(s[i * 2]) << 4 | nibble(s[i * 2 + 1]));
     return r;
 }
+
+unittest
+{
+    assert(toHex([0x00, 0xab, 0xff]) == "00abff");
+    assert(fromHex("00abff") == cast(ubyte[])[0x00, 0xab, 0xff]);
+}
