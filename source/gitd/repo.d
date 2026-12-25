@@ -68,3 +68,10 @@ string getConfig(Repo r, string key, string fallback = null)
     }
     return result;
 }
+
+/// Stores a value in the repository config.
+void putConfig(Repo r, string key, string value)
+{
+    auto file = buildPath(r.gitDir, "config");
+    writeAtomic(file, setConfig(readTextOr(file, ""), key, value));
+}
