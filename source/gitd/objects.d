@@ -140,3 +140,12 @@ Commit readCommit(Repo r, string id)
 {
     return parseCommit(readTyped(r, id, "commit").data);
 }
+
+/// Encodes a commit object body.
+ubyte[] buildCommit(Commit c)
+{
+    auto s = "tree " ~ c.tree ~ "\n";
+    foreach (p; c.parents) s ~= "parent " ~ p ~ "\n";
+    s ~= "author " ~ c.author ~ "\ncommitter " ~ c.committer ~ "\n\n" ~ c.message;
+    return cast(ubyte[]) s.dup;
+}
