@@ -58,3 +58,10 @@ ubyte[] applyDelta(const(ubyte)[] base, const(ubyte)[] delta)
     enforceGit(result[].length == size, "delta result size mismatch");
     return result[];
 }
+
+unittest
+{
+    auto base = cast(const(ubyte)[]) "hello world";
+    ubyte[] d = [11, 8, 0x90, 6, 2, 'D', '!'];
+    assert(applyDelta(base, d) == cast(const(ubyte)[]) "hello D!");
+}
