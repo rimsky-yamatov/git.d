@@ -223,7 +223,15 @@ void switchFiles(Repo r, FileRef[string] old, FileRef[string] target, bool force
     {
         if (!force && path in old && old[path] == f) continue;
         checkoutFile(r, path, f);
-        putEntry(entries, entryFor(r, path, false));
+        if (f.mode == gitlinkMode)
+        {
+            IndexEntry link;
+            link.path = path;
+            link.mode = f.mode;
+            link.id = f.id;
+            putEntry(entries, link);
+        }
+        else putEntry(entries, entryFor(r, path, false));
     }
     saveIndex(r, entries);
 }
