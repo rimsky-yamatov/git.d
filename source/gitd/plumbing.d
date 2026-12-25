@@ -181,3 +181,22 @@ int cmdCommitTree(string[] args)
 }
 
 shared static this() { register("commit-tree", "commit-tree <tree> [-p <parent>] -m <msg>", &cmdCommitTree); }
+
+int cmdRevParse(string[] args)
+{
+    auto repo = openRepo();
+    auto abbrev = takeFlag(args, "--short");
+    foreach (a; args)
+    {
+        if (a == "--git-dir") writeln(repo.gitDir);
+        else if (a == "--show-toplevel") writeln(repo.workTree);
+        else
+        {
+            auto id = revParse(repo, a);
+            writeln(abbrev ? id[0 .. 7] : id);
+        }
+    }
+    return 0;
+}
+
+shared static this() { register("rev-parse", "rev-parse [--short] <rev>...", &cmdRevParse); }
