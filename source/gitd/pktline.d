@@ -42,3 +42,10 @@ size_t packetLength(const(ubyte)[] four)
     auto b = fromHex(cast(const(char)[]) four);
     return (b[0] << 8) | b[1];
 }
+
+unittest
+{
+    const(ubyte)[] s = pkt("hi\n") ~ cast(ubyte[]) flushPkt.dup;
+    assert(readPacket(s).data == cast(const(ubyte)[]) "hi\n");
+    assert(readPacket(s).flush && s.length == 0);
+}
