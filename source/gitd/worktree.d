@@ -150,3 +150,22 @@ void checkoutFile(Repo r, string rel, FileRef f)
         if (f.mode == octal!100755) setAttributes(full, octal!755);
     }
 }
+
+/// Removes a tracked file and any directories it leaves empty.
+void deleteWorkFile(Repo r, string rel)
+{
+    checkSafePath(rel);
+    auto full = buildPath(r.workTree, rel);
+    stat_t st;
+    if (!statPath(full, st) || S_ISDIR(st.st_mode)) return;
+    auto dir = dirName(rel);
+    for (auto d = dir; d != "."; d = dirName(d))
+        if (statPath(buildPath(r.workTree, d), st) && S_ISLNK(st.st_mode)) return;
+    remove(full);
+    for (; dir != "."; dir = dirName(dir))
+    {
+        auto p = buildPath(r.workTree, dir);
+        if (!dirEntries(p, SpanMode.shallow).empty) break;
+        rmdir(p);
+    }
+}
