@@ -73,3 +73,10 @@ string sha1Hex(const(ubyte)[] data)
     auto d = sha1Of(data);
     return toHex(d[]);
 }
+
+/// Compresses data in zlib format.
+ubyte[] deflateBytes(const(ubyte)[] data)
+{
+    import std.zlib : compress;
+    return cast(ubyte[]) compress(data);
+}
