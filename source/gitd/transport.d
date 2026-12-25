@@ -117,3 +117,12 @@ final class ProcessConnection : Connection
         enforceGit(wait(pipes.pid) == 0, "remote command failed");
     }
 }
+
+/// A fresh directory only the current user can access.
+string makeTempDir()
+{
+    import core.sys.posix.stdlib : mkdtemp;
+    auto tmpl = (buildPath(tempDir(), "gitd-XXXXXX") ~ "\0").dup;
+    enforceGit(mkdtemp(tmpl.ptr) !is null, "cannot create temporary directory");
+    return tmpl[0 .. $ - 1].idup;
+}
