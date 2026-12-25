@@ -169,3 +169,12 @@ string readTextOr(string path, string fallback = null)
     if (!exists(path) || !isFile(path)) return fallback;
     return cast(string) read(path);
 }
+
+/// Rejects paths from trees or the index that could escape the work tree.
+void checkSafePath(string path)
+{
+    enforceGit(path.length > 0 && path[0] != '/', "unsafe path: " ~ path);
+    foreach (part; path.split("/"))
+        enforceGit(part != "" && part != "." && part != ".." && part.toLower != ".git"
+            && part.indexOf('\0') < 0, "unsafe path: " ~ path);
+}
