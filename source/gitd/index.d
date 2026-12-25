@@ -49,3 +49,30 @@ IndexEntry[] parseIndex(const(ubyte)[] d)
     }
     return result;
 }
+
+/// Serialises a version 2 index with its checksum.
+ubyte[] buildIndexFile(IndexEntry[] entries)
+{
+    sortIndex(entries);
+    auto r = appender!(ubyte[]);
+    r.put(cast(const(ubyte)[]) "DIRC");
+    r.put(put32(2));
+    r.put(put32(entries.length));
+    foreach (e; entries)
+    {
+        auto start = r[].length;
+        foreach (v; [e.ctime, e.ctimeNs, e.mtime, e.mtimeNs, e.dev, e.ino, e.mode, e.uid, e.gid, e.size])
+            r.put(put32(v));
+        r.put(fromHex(e.id));
+        auto flags = (e.stage << 12) | min(e.path.length, 0xfff);
+        r.put(cast(ubyte)(flags >> 8));
+        r.put(cast(ubyte) flags);
+        r.put(cast(const(ubyte)[]) e.path);
+        auto pad = 8 - (r[].length - start) % 8;
+        foreach (i; 0 .. pad) r.put(cast(ubyte) 0);
+    }
+    import std.digest.sha : sha1Of;
+    auto sum = sha1Of(r[]);
+    r.put(sum[]);
+    return r[];
+}
