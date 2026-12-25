@@ -175,6 +175,7 @@ bool differs(Repo r, string rel, string id, uint mode)
 {
     auto full = buildPath(r.workTree, rel);
     stat_t st;
+    if (mode == gitlinkMode) return !statPath(full, st) || !S_ISDIR(st.st_mode);
     if (!statPath(full, st) || S_ISDIR(st.st_mode)) return true;
     auto e = entryFor(r, rel, false);
     return e.id != id || e.mode != mode;
