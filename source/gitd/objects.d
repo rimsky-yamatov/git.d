@@ -107,3 +107,30 @@ unittest
     auto parsed = parseTree(buildTree(t));
     assert(parsed[0].name == "a.c" && parsed[1].name == "a");
 }
+
+/// The fields of a commit object.
+struct Commit
+{
+    string tree;
+    string[] parents;
+    string author;
+    string committer;
+    string message;
+}
+
+/// Decodes a commit.
+Commit parseCommit(const(ubyte)[] d)
+{
+    auto text = cast(string) d.idup;
+    auto split = text.indexOf("\n\n");
+    Commit c;
+    c.message = split < 0 ? "" : text[split + 2 .. $];
+    foreach (line; (split < 0 ? text : text[0 .. split]).split("\n"))
+    {
+        if (line.startsWith("tree ")) c.tree = line[5 .. $];
+        else if (line.startsWith("parent ")) c.parents ~= line[7 .. $];
+        else if (line.startsWith("author ")) c.author = line[7 .. $];
+        else if (line.startsWith("committer ")) c.committer = line[10 .. $];
+    }
+    return c;
+}
