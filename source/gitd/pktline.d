@@ -49,3 +49,19 @@ unittest
     assert(readPacket(s).data == cast(const(ubyte)[]) "hi\n");
     assert(readPacket(s).flush && s.length == 0);
 }
+
+/// Collects channel 1, ignores progress and raises channel 3 errors.
+ubyte[] sideBand(const(ubyte)[] s)
+{
+    auto result = appender!(ubyte[]);
+    while (s.length)
+    {
+        auto p = readPacket(s);
+        if (p.flush || p.data.length == 0) continue;
+        auto text = cast(const(char)[]) p.data;
+        if (p.data[0] == 1) result.put(p.data[1 .. $]);
+        else if (p.data[0] == 3) throw new GitError("remote: " ~ text[1 .. $].idup);
+        else if (text.length > 4 && text[0 .. 4] == "ERR ") throw new GitError("remote: " ~ text[4 .. $].idup);
+    }
+    return result[];
+}
