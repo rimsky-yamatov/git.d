@@ -107,3 +107,38 @@ long signatureTime(string sig)
     auto parts = sig.split(" ");
     return parts.length >= 2 ? parts[$ - 2].to!long : 0;
 }
+
+/// Commits reachable from starts but not from hidden, newest first.
+string[] walkCommits(Repo r, string[] starts, string[] hidden = null)
+{
+    bool[string] seen;
+    auto stack = hidden.dup;
+    while (stack.length)
+    {
+        auto id = stack[$ - 1];
+        stack = stack[0 .. $ - 1];
+        if (id in seen) continue;
+        seen[id] = true;
+        stack.assumeSafeAppend();
+        stack ~= readCommit(r, id).parents;
+    }
+    string[] queue, result;
+    foreach (s; starts)
+        if (s !in seen) { seen[s] = true; queue ~= s; }
+    while (queue.length)
+    {
+        size_t best;
+        long bestTime = long.min;
+        foreach (i, q; queue)
+        {
+            auto t = signatureTime(readCommit(r, q).committer);
+            if (t > bestTime) { best = i; bestTime = t; }
+        }
+        auto id = queue[best];
+        queue = queue[0 .. best] ~ queue[best + 1 .. $];
+        result ~= id;
+        foreach (p; readCommit(r, id).parents)
+            if (p !in seen) { seen[p] = true; queue ~= p; }
+    }
+    return result;
+}
