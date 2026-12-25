@@ -21,3 +21,16 @@ int cmdHelp(string[] args)
 }
 
 shared static this() { register("help", "help", &cmdHelp); }
+
+int cmdInit(string[] args)
+{
+    auto bare = takeFlag(args, "--bare");
+    auto quiet = takeFlag(args, "-q", "--quiet");
+    auto branch = takeValues(args, "-b");
+    auto rest = operands(args);
+    auto repo = initRepo(rest.length ? rest[0] : ".", branch.length ? branch[0] : "main", bare);
+    if (!quiet) writeln("Initialized empty Git repository in ", repo.gitDir, "/");
+    return 0;
+}
+
+shared static this() { register("init", "init [--bare] [-b <branch>] [<dir>]", &cmdInit); }
