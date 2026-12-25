@@ -147,3 +147,58 @@ unittest
     assert(stripCredentials("https://u:p@host/r.git", c) == "https://host/r.git");
     assert(c == "u:p");
 }
+
+/// Stateless smart HTTP.
+final class HttpConnection : Connection
+{
+    private string url, service, credentials;
+
+    this(string address, string serviceName)
+    {
+        url = stripCredentials(address, credentials).stripRight("/");
+        service = serviceName;
+        auto token = environment.get("GITD_TOKEN");
+        if (!credentials.length && token.length) credentials = "x-access-token:" ~ token;
+    }
+
+    private ubyte[] request(string target, string[] extra)
+    {
+        auto dir = makeTempDir();
+        scope (exit) rmdirRecurse(dir);
+        auto output = buildPath(dir, "response");
+        auto args = ["curl", "-sS", "-L", "-K", "-", "-o", output, "-w", "%{http_code}",
+            "-A", "git/gitd"] ~ extra ~ ["--url", target];
+        auto p = pipeProcess(args, Redirect.stdin | Redirect.stdout);
+        if (credentials.length)
+            p.stdin.writeln(`user = "`, credentials.replace(`\`, `\\`).replace(`"`, `\"`), `"`);
+        p.stdin.close();
+        string status;
+        foreach (line; p.stdout.byLine) status ~= line.idup;
+        enforceGit(wait(p.pid) == 0, "unable to access '" ~ url ~ "'");
+        enforceGit(status != "401" && status != "403",
+            "authentication failed for '" ~ url ~ "' (set GITD_TOKEN)");
+        enforceGit(status == "200", "HTTP " ~ status ~ " from '" ~ url ~ "'");
+        return exists(output) ? readBytes(output) : null;
+    }
+
+    Advert advertise()
+    {
+        const(ubyte)[] s = request(url ~ "/info/refs?service=" ~ service, null);
+        enforceGit(s.length > 4 && s[0 .. 4] != "<!DO", "server does not speak smart HTTP");
+        return parseAdvert(s);
+    }
+
+    ubyte[] exchange(const(ubyte)[] body_)
+    {
+        auto dir = makeTempDir();
+        scope (exit) rmdirRecurse(dir);
+        auto file = buildPath(dir, "request");
+        write(file, body_);
+        return request(url ~ "/" ~ service, [
+            "-H", "Content-Type: application/x-" ~ service ~ "-request",
+            "-H", "Accept: application/x-" ~ service ~ "-result",
+            "--data-binary", "@" ~ file]);
+    }
+
+    void close() {}
+}
