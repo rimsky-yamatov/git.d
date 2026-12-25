@@ -21,3 +21,8 @@ unit: gitd-test
 	./gitd-test --DRT-testmode=test-only
 
 .PHONY: unit
+
+test: gitd unit
+	sh tests/run.sh
+
+.PHONY: test
