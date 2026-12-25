@@ -109,3 +109,21 @@ string writeTree(Repo r, IndexEntry[] entries, string prefix = "")
     }
     return writeObject(r, "tree", buildTree(tree));
 }
+
+/// Ensures no parent of rel is a symlink or a plain file, creating directories.
+void prepareParents(Repo r, string rel)
+{
+    auto parts = rel.split("/");
+    auto cur = r.workTree;
+    foreach (part; parts[0 .. $ - 1])
+    {
+        cur = buildPath(cur, part);
+        stat_t st;
+        if (statPath(cur, st))
+        {
+            if (S_ISDIR(st.st_mode)) continue;
+            remove(cur);
+        }
+        mkdir(cur);
+    }
+}
