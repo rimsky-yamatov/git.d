@@ -275,3 +275,16 @@ int cmdSymbolicRef(string[] args)
 }
 
 shared static this() { register("symbolic-ref", "symbolic-ref [--short] HEAD [<ref>]", &cmdSymbolicRef); }
+
+int cmdMergeBase(string[] args)
+{
+    auto rest = operands(args);
+    enforceGit(rest.length == 2, "usage: merge-base <a> <b>");
+    auto repo = openRepo();
+    auto base = mergeBase(repo, resolveCommit(repo, rest[0]), resolveCommit(repo, rest[1]));
+    if (base is null) return 1;
+    writeln(base);
+    return 0;
+}
+
+shared static this() { register("merge-base", "merge-base <a> <b>", &cmdMergeBase); }
