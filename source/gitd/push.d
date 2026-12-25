@@ -1,0 +1,31 @@
+module gitd.push;
+
+import std.algorithm, std.array, std.string;
+import gitd.util, gitd.repo, gitd.objects, gitd.revision, gitd.pack, gitd.pktline, gitd.transport;
+
+/// Adds every object reachable from start that is not in seen.
+void reachable(Repo r, string start, ref bool[string] seen, ref string[] order)
+{
+    auto stack = [start];
+    while (stack.length)
+    {
+        auto id = stack[$ - 1];
+        stack = stack[0 .. $ - 1];
+        if (id in seen) continue;
+        seen[id] = true;
+        order ~= id;
+        auto o = readObject(r, id);
+        if (o.type == "commit")
+        {
+            auto c = parseCommit(o.data);
+            stack = stack ~ c.tree ~ c.parents;
+        }
+        else if (o.type == "tree")
+        {
+            foreach (e; parseTree(o.data))
+                if ((e.mode & 0xf000) != 0xe000) stack = stack ~ e.id;
+        }
+        else if (o.type == "tag")
+            stack = stack ~ (cast(string) o.data[7 .. 47].idup);
+    }
+}
