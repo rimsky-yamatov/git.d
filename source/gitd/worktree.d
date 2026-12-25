@@ -169,3 +169,13 @@ void deleteWorkFile(Repo r, string rel)
         rmdir(p);
     }
 }
+
+/// True when the file on disk differs from the given blob.
+bool differs(Repo r, string rel, string id, uint mode)
+{
+    auto full = buildPath(r.workTree, rel);
+    stat_t st;
+    if (!statPath(full, st) || S_ISDIR(st.st_mode)) return true;
+    auto e = entryFor(r, rel, false);
+    return e.id != id || e.mode != mode;
+}
