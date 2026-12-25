@@ -201,3 +201,29 @@ void checkOverwrite(Repo r, FileRef[string] old, FileRef[string] target)
     enforceGit(lost.length == 0,
         "Your local changes to the following files would be overwritten:\n\t" ~ lost.sort.join("\n\t"));
 }
+
+/// Updates disk and index from the old file set to the target one.
+void switchFiles(Repo r, FileRef[string] old, FileRef[string] target, bool force = false)
+{
+    needWorkTree(r);
+    if (!force) checkOverwrite(r, old, target);
+    auto entries = loadIndex(r);
+    bool[string] gone;
+    foreach (path; old.byKey)
+        if (path !in target) gone[path] = true;
+    if (force)
+        foreach (e; entries)
+            if (e.path !in target) gone[e.path] = true;
+    foreach (path; gone.byKey)
+    {
+        deleteWorkFile(r, path);
+        removePath(entries, path);
+    }
+    foreach (path, f; target)
+    {
+        if (!force && path in old && old[path] == f) continue;
+        checkoutFile(r, path, f);
+        putEntry(entries, entryFor(r, path, false));
+    }
+    saveIndex(r, entries);
+}
