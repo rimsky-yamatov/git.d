@@ -62,3 +62,9 @@ Entry[] parseConfig(string text)
     }
     return result;
 }
+
+unittest
+{
+    auto e = parseConfig("[core]\n\tbare = false # no\n[remote \"origin\"]\nurl=\"a#b\"\n");
+    assert(e == [Entry("core.bare", "false"), Entry("remote.origin.url", "a#b")]);
+}
