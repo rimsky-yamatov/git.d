@@ -224,3 +224,12 @@ int cmdRevList(string[] args)
 }
 
 shared static this() { register("rev-list", "rev-list [--count] <rev>...", &cmdRevList); }
+
+int cmdShowRef(string[] args)
+{
+    auto refs = listRefs(openRepo());
+    foreach (name; refs.keys.sort) writeln(refs[name], " ", name);
+    return refs.length ? 0 : 1;
+}
+
+shared static this() { register("show-ref", "show-ref", &cmdShowRef); }
