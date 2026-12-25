@@ -102,3 +102,9 @@ string repoPath(Repo r, string arg)
     enforceGit(rel != ".." && !rel.startsWith("../"), arg ~ " is outside repository");
     return rel;
 }
+
+/// True when path is spec itself or lies below it.
+bool underSpec(string path, string spec)
+{
+    return spec == "" || path == spec || path.startsWith(spec ~ "/");
+}
