@@ -274,3 +274,12 @@ Pack[] openPacks(string gitDir)
     }
     return result;
 }
+
+unittest
+{
+    auto objs = [Obj("blob", cast(ubyte[]) "a\n".dup), Obj("blob", cast(ubyte[]) "b\n".dup)];
+    auto p = buildPack(objs);
+    auto records = scanPack(p);
+    assert(records.length == 2);
+    assert(records[0].id == objectId("blob", objs[0].data));
+}
