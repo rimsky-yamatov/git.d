@@ -80,3 +80,16 @@ string[] takeValues(ref string[] args, string name)
     }
     return values;
 }
+
+/// Fails on leftover options and drops the "--" separator.
+string[] operands(string[] args)
+{
+    string[] r;
+    foreach (i, a; args)
+    {
+        if (a == "--") return r ~ args[i + 1 .. $];
+        enforceGit(a.length < 2 || a[0] != '-', "unknown option: " ~ a);
+        r ~= a;
+    }
+    return r;
+}
