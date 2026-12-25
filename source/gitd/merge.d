@@ -48,3 +48,10 @@ Merged merge3(string base, string ours, string theirs, string label = "theirs")
     result.text = r[];
     return result;
 }
+
+unittest
+{
+    auto m = merge3("a\nb\nc\n", "A\nb\nc\n", "a\nb\nC\n");
+    assert(!m.conflict && m.text == "A\nb\nC\n");
+    assert(merge3("a\n", "b\n", "c\n").conflict);
+}
