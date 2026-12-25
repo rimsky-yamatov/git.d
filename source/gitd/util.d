@@ -140,3 +140,8 @@ ubyte[] put32(ulong v)
 {
     return [cast(ubyte)(v >> 24), cast(ubyte)(v >> 16), cast(ubyte)(v >> 8), cast(ubyte) v];
 }
+
+unittest
+{
+    assert(be32(put32(0x01020304), 0) == 0x01020304);
+}
