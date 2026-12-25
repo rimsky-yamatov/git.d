@@ -108,3 +108,11 @@ bool underSpec(string path, string spec)
 {
     return spec == "" || path == spec || path.startsWith(spec ~ "/");
 }
+
+unittest
+{
+    auto a = ["-f", "x", "-m", "hi", "--", "-f"];
+    assert(takeFlag(a, "-f"));
+    assert(takeValues(a, "-m") == ["hi"]);
+    assert(operands(a) == ["x", "-f"]);
+}
