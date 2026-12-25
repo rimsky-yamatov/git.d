@@ -125,3 +125,54 @@ bool isLink(Repo repo, string rel)
     stat_t st;
     return statPath(buildPath(repo.workTree, rel), st) && S_ISLNK(st.st_mode);
 }
+
+int cmdCommit(string[] args)
+{
+    auto all = takeFlag(args, "-a");
+    auto amend = takeFlag(args, "--amend");
+    auto allowEmpty = takeFlag(args, "--allow-empty");
+    auto quiet = takeFlag(args, "-q", "--quiet");
+    auto messages = takeValues(args, "-m");
+    enforceGit(operands(args).length == 0, "committing paths is not supported");
+    auto repo = openRepo();
+    needWorkTree(repo);
+    if (all) stageTracked(repo);
+    auto head = resolveRef(repo, "HEAD");
+    auto mergeHead = readTextOr(buildPath(repo.gitDir, "MERGE_HEAD"), "").strip;
+    string[] parents = head is null ? null : [head];
+    string message = messages.join("\n\n");
+    string author;
+    if (amend)
+    {
+        enforceGit(head !is null && !mergeHead.length, "nothing to amend");
+        auto old = readCommit(repo, head);
+        parents = old.parents;
+        author = old.author;
+        if (!message.length) message = old.message;
+    }
+    else if (mergeHead.length)
+    {
+        parents ~= mergeHead;
+        if (!message.length) message = readTextOr(buildPath(repo.gitDir, "MERGE_MSG"), "Merge");
+    }
+    message = message.strip;
+    enforceGit(message.length > 0, "aborting commit due to empty commit message (use -m)");
+    auto tree = writeTree(repo, loadIndex(repo));
+    auto previous = parents.length ? readCommit(repo, parents[0]).tree : null;
+    if (!allowEmpty && !amend && !mergeHead.length
+        && (previous == tree || (previous is null && loadIndex(repo).length == 0)))
+    {
+        writeln("nothing to commit");
+        return 1;
+    }
+    auto id = makeCommit(repo, message ~ "\n", parents, author);
+    clearMergeState(repo);
+    if (!quiet)
+    {
+        auto branch = currentBranch(repo);
+        writefln("[%s %s] %s", branch is null ? "detached HEAD" : branch, id[0 .. 7], message.splitLines[0]);
+    }
+    return 0;
+}
+
+shared static this() { register("commit", "commit [-a] [--amend] [--allow-empty] -m <msg>", &cmdCommit); }
