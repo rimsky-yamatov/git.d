@@ -127,3 +127,10 @@ uint crc32Of(const(ubyte)[] data)
     import std.zlib : crc32;
     return crc32(0, data);
 }
+
+/// Reads a big-endian 32 bit integer.
+uint be32(const(ubyte)[] d, size_t at)
+{
+    enforceGit(at + 4 <= d.length, "truncated data");
+    return (cast(uint) d[at] << 24) | (d[at + 1] << 16) | (d[at + 2] << 8) | d[at + 3];
+}
