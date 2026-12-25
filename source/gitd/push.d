@@ -49,3 +49,15 @@ string rejection(Repo r, RefUpdate u)
     if (!hasObject(r, u.oldId)) return "fetch first";
     return isAncestor(r, u.oldId, u.newId) ? null : "non-fast-forward";
 }
+
+/// Objects reachable from the new values but from no advertised ref.
+Obj[] objectsToSend(Repo r, RefUpdate[] updates, Advert advert)
+{
+    bool[string] seen;
+    string[] skipped, send;
+    foreach (id; advert.refs.byValue)
+        if (hasObject(r, id)) reachable(r, id, seen, skipped);
+    foreach (u; updates)
+        if (u.newId !is null) reachable(r, u.newId, seen, send);
+    return send.map!(id => readObject(r, id)).array;
+}
