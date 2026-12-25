@@ -56,3 +56,64 @@ interface Connection
     ubyte[] exchange(const(ubyte)[] request);
     void close();
 }
+
+/// Speaks to a local or ssh server over its standard streams.
+final class ProcessConnection : Connection
+{
+    private ProcessPipes pipes;
+    private bool done;
+
+    this(string[] command)
+    {
+        pipes = pipeProcess(command, Redirect.stdin | Redirect.stdout);
+    }
+
+    private ubyte[] readExactly(size_t n)
+    {
+        auto buf = new ubyte[n];
+        size_t got;
+        while (got < n)
+        {
+            auto part = pipes.stdout.rawRead(buf[got .. $]);
+            enforceGit(part.length > 0, "the remote end hung up unexpectedly");
+            got += part.length;
+        }
+        return buf;
+    }
+
+    Advert advertise()
+    {
+        ubyte[] all;
+        while (true)
+        {
+            auto head = readExactly(4);
+            all ~= head;
+            auto len = packetLength(head);
+            if (len < 4) break;
+            all ~= readExactly(len - 4);
+        }
+        const(ubyte)[] s = all;
+        return parseAdvert(s);
+    }
+
+    ubyte[] exchange(const(ubyte)[] request)
+    {
+        pipes.stdin.rawWrite(request);
+        pipes.stdin.close();
+        done = true;
+        auto result = appender!(ubyte[]);
+        foreach (chunk; pipes.stdout.byChunk(65536)) result.put(chunk);
+        return result[];
+    }
+
+    void close()
+    {
+        if (!done)
+        {
+            pipes.stdin.rawWrite(flushPkt);
+            pipes.stdin.close();
+            done = true;
+        }
+        enforceGit(wait(pipes.pid) == 0, "remote command failed");
+    }
+}
