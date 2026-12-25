@@ -513,3 +513,38 @@ void createBranch(Repo repo, string name, string start)
     enforceGit(resolveRef(repo, full) is null, "a branch named '" ~ name ~ "' already exists");
     updateRef(repo, full, resolveCommit(repo, start));
 }
+
+int cmdTag(string[] args)
+{
+    auto remove_ = takeFlag(args, "-d");
+    auto annotate = takeFlag(args, "-a");
+    auto messages = takeValues(args, "-m");
+    auto rest = operands(args);
+    auto repo = openRepo();
+    if (!rest.length)
+    {
+        foreach (name; listRefs(repo, "refs/tags/").keys.sort) writeln(name[10 .. $]);
+        return 0;
+    }
+    auto full = "refs/tags/" ~ rest[0];
+    if (remove_)
+    {
+        enforceGit(resolveRef(repo, full) !is null, "tag '" ~ rest[0] ~ "' not found");
+        deleteRef(repo, full);
+        return 0;
+    }
+    enforceGit(resolveRef(repo, full) is null, "tag '" ~ rest[0] ~ "' already exists");
+    checkRefName(full);
+    auto target = revParse(repo, rest.length > 1 ? rest[1] : "HEAD");
+    if (annotate || messages.length)
+    {
+        enforceGit(messages.length > 0, "annotated tags need -m");
+        auto text = "object " ~ target ~ "\ntype " ~ readObject(repo, target).type ~ "\ntag " ~ rest[0]
+            ~ "\ntagger " ~ signature(repo, "COMMITTER") ~ "\n\n" ~ messages.join("\n\n") ~ "\n";
+        target = writeObject(repo, "tag", cast(const(ubyte)[]) text);
+    }
+    updateRef(repo, full, target);
+    return 0;
+}
+
+shared static this() { register("tag", "tag [-d] [-a -m <msg>] [<name> [<object>]]", &cmdTag); }
