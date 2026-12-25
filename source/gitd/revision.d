@@ -54,3 +54,11 @@ string peel(Repo r, string id)
         id = text[7 .. 47];
     }
 }
+
+/// The n-th parent of a commit, counting from one.
+string parentOf(Repo r, string id, int n, string spec)
+{
+    auto parents = readCommit(r, id).parents;
+    enforceGit(n <= parents.length, "unknown revision: " ~ spec);
+    return parents[n - 1];
+}
