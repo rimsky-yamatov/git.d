@@ -127,3 +127,12 @@ int cmdLsFiles(string[] args)
 }
 
 shared static this() { register("ls-files", "ls-files [-s]", &cmdLsFiles); }
+
+int cmdWriteTree(string[] args)
+{
+    auto repo = openRepo();
+    writeln(writeTree(repo, loadIndex(repo)));
+    return 0;
+}
+
+shared static this() { register("write-tree", "write-tree", &cmdWriteTree); }
