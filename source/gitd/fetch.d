@@ -34,3 +34,21 @@ ubyte[] uploadRequest(string[] wants, string[] haves)
     foreach (h; haves) r ~= pkt("have " ~ h ~ "\n");
     return r ~ pkt("done\n");
 }
+
+/// Fetches objects for all advertised branches and tags.
+Advert fetchObjects(Repo r, string url)
+{
+    auto conn = connect(url, "git-upload-pack");
+    scope (success) conn.close();
+    auto advert = conn.advertise();
+    bool[string] wants;
+    foreach (name, id; advert.refs)
+        if ((name == "HEAD" || name.startsWith("refs/heads/") || name.startsWith("refs/tags/"))
+            && !hasObject(r, id)) wants[id] = true;
+    if (wants.length == 0) return advert;
+    enforceGit(advert.caps.canFind("side-band-64k"), "server lacks side-band-64k");
+    auto response = conn.exchange(uploadRequest(wants.keys, haveList(r)));
+    auto packData = sideBand(skipAcks(response));
+    storePack(r.gitDir, packData, id => readObject(r, id));
+    return advert;
+}
