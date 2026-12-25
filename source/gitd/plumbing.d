@@ -136,3 +136,33 @@ int cmdWriteTree(string[] args)
 }
 
 shared static this() { register("write-tree", "write-tree", &cmdWriteTree); }
+
+/// "+0900" style offset of the local time zone at the given time.
+string localOffset(long unixTime)
+{
+    import std.datetime.systime : SysTime, unixTimeToStdTime;
+    import std.datetime.timezone : LocalTime;
+    import std.math : abs;
+    auto t = SysTime(unixTimeToStdTime(unixTime), LocalTime());
+    auto minutes = t.utcOffset.total!"minutes";
+    return format("%s%02d%02d", minutes < 0 ? '-' : '+', abs(minutes) / 60, abs(minutes) % 60);
+}
+
+/// Author or committer line from environment and config.
+string signature(Repo r, string role)
+{
+    import std.process : environment;
+    import std.datetime.systime : Clock;
+    auto name = environment.get("GIT_" ~ role ~ "_NAME", getConfig(r, "user.name"));
+    auto email = environment.get("GIT_" ~ role ~ "_EMAIL", getConfig(r, "user.email"));
+    enforceGit(name.length && email.length, "please tell me who you are (set user.name and user.email)");
+    auto date = environment.get("GIT_" ~ role ~ "_DATE");
+    if (date is null)
+    {
+        auto now = Clock.currTime.toUnixTime;
+        date = now.to!string ~ " " ~ localOffset(now);
+    }
+    else date = date.chompPrefix("@");
+    enforceGit((name ~ email ~ date).indexOf('\n') < 0, "newline in identity");
+    return name ~ " <" ~ email ~ "> " ~ date;
+}
