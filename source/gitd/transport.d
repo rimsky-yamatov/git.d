@@ -140,3 +140,10 @@ string stripCredentials(string url, out string credentials)
     credentials = host[0 .. at];
     return url[0 .. start + 3] ~ rest[at + 1 .. $];
 }
+
+unittest
+{
+    string c;
+    assert(stripCredentials("https://u:p@host/r.git", c) == "https://host/r.git");
+    assert(c == "u:p");
+}
