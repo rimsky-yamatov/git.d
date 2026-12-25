@@ -21,3 +21,42 @@ struct Header
     size_t baseOffset;
     string baseId;
 }
+
+/// Parses the entry that starts at offset.
+Header parseHeader(const(ubyte)[] p, size_t offset)
+{
+    size_t pos = offset;
+    ubyte next() { enforceGit(pos < p.length, "truncated pack"); return p[pos++]; }
+    Header h;
+    auto b = next();
+    h.type = (b >> 4) & 7;
+    h.size = b & 15;
+    int shift = 4;
+    while (b & 0x80)
+    {
+        b = next();
+        h.size |= cast(size_t)(b & 0x7f) << shift;
+        shift += 7;
+    }
+    if (h.type == 6)
+    {
+        b = next();
+        size_t back = b & 0x7f;
+        while (b & 0x80)
+        {
+            b = next();
+            back = ((back + 1) << 7) | (b & 0x7f);
+        }
+        enforceGit(back > 0 && back <= offset, "bad delta offset");
+        h.baseOffset = offset - back;
+    }
+    else if (h.type == 7)
+    {
+        enforceGit(pos + 20 <= p.length, "truncated pack");
+        h.baseId = toHex(p[pos .. pos + 20]);
+        pos += 20;
+    }
+    else enforceGit(h.type >= 1 && h.type <= 4, "unknown pack entry type");
+    h.dataPos = pos;
+    return h;
+}
