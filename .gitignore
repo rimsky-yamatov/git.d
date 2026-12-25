@@ -1,0 +1,4 @@
+/gitd
+/gitd-test
+*.o
+/.dub/
