@@ -111,3 +111,12 @@ ubyte[] inflateBytes(const(ubyte)[] src)
     size_t used;
     return inflatePrefix(src, used);
 }
+
+unittest
+{
+    auto data = cast(const(ubyte)[]) "hello hello hello";
+    size_t used;
+    auto packed = deflateBytes(data);
+    assert(inflatePrefix(packed ~ cast(ubyte[]) "tail", used) == data);
+    assert(used == packed.length);
+}
