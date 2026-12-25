@@ -8,3 +8,9 @@ class GitError : Exception
 {
     this(string msg) { super(msg); }
 }
+
+/// Throws GitError when the condition is false.
+void enforceGit(bool cond, lazy string msg)
+{
+    if (!cond) throw new GitError(msg);
+}
