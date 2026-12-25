@@ -262,6 +262,7 @@ FileRef[string] diskFiles(Repo repo)
     {
         if (e.stage != 0) continue;
         if (!exists(buildPath(repo.workTree, e.path)) && !isLink(repo, e.path)) continue;
+        if (e.mode == gitlinkMode) { r[e.path] = FileRef(e.mode, e.id); continue; }
         auto now = entryFor(repo, e.path, false);
         r[e.path] = FileRef(now.mode, now.id);
     }
