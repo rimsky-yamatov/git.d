@@ -32,3 +32,21 @@ Pattern[] parseIgnore(string text, string base = "")
     }
     return result;
 }
+
+/// Handles the inside of [abc], [a-z] and [!x].
+bool matchClass(string set, char c)
+{
+    bool negate = set.length && (set[0] == '!' || set[0] == '^');
+    if (negate) set = set[1 .. $];
+    bool hit;
+    for (size_t i; i < set.length; i++)
+    {
+        if (i + 2 < set.length && set[i + 1] == '-')
+        {
+            hit |= c >= set[i] && c <= set[i + 2];
+            i += 2;
+        }
+        else hit |= set[i] == c;
+    }
+    return hit != negate;
+}
