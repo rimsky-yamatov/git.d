@@ -425,3 +425,32 @@ int cmdStatus(string[] args)
 }
 
 shared static this() { register("status", "status [-s]", &cmdStatus); }
+
+/// Human readable status report.
+void printStatus(Repo repo, Status s)
+{
+    auto branch = currentBranch(repo);
+    writeln(branch is null ? "HEAD detached" : "On branch " ~ branch);
+    if (resolveRef(repo, "HEAD") is null) writeln("\nNo commits yet");
+    static string word(char c) { return c == 'A' ? "new file:   " : c == 'D' ? "deleted:    " : "modified:   "; }
+    void section(string title, char[string] files)
+    {
+        if (!files.length) return;
+        writeln("\n", title);
+        foreach (p; files.keys.sort) writeln("\t", word(files[p]), p);
+    }
+    section("Changes to be committed:", s.staged);
+    if (s.unmerged.length)
+    {
+        writeln("\nUnmerged paths:");
+        foreach (p; s.unmerged) writeln("\tboth modified:   ", p);
+    }
+    section("Changes not staged for commit:", s.unstaged);
+    if (s.untracked.length)
+    {
+        writeln("\nUntracked files:");
+        foreach (p; s.untracked) writeln("\t", p);
+    }
+    if (!s.staged.length && !s.unstaged.length && !s.untracked.length && !s.unmerged.length)
+        writeln("nothing to commit, working tree clean");
+}
