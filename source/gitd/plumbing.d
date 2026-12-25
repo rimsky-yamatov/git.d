@@ -288,3 +288,16 @@ int cmdMergeBase(string[] args)
 }
 
 shared static this() { register("merge-base", "merge-base <a> <b>", &cmdMergeBase); }
+
+int cmdCountObjects(string[] args)
+{
+    auto repo = openRepo();
+    size_t loose, packed;
+    foreach (e; dirEntries(buildPath(repo.gitDir, "objects"), SpanMode.depth))
+        if (e.isFile && isHexId(baseName(dirName(e.name)) ~ baseName(e.name))) loose++;
+    foreach (p; openPacks(repo.gitDir)) packed += p.count;
+    writefln("%s loose objects, %s packed", loose, packed);
+    return 0;
+}
+
+shared static this() { register("count-objects", "count-objects", &cmdCountObjects); }
