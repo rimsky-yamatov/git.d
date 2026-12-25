@@ -134,3 +134,26 @@ TreeMerge mergeFiles(Repo r, FileRef[string] base, FileRef[string] ours, FileRef
     }
     return result;
 }
+
+/// Line merge for one path, recording a conflict when it cannot be solved.
+void mergeContent(Repo r, ref TreeMerge result, string path, FileRef o, FileRef a, FileRef b, string label)
+{
+    import std.conv : octal;
+    string blob(FileRef f) { return f.id.length ? cast(string) readTyped(r, f.id, "blob").data.idup : ""; }
+    bool regular(FileRef f) { return f.mode == octal!100644 || f.mode == octal!100755; }
+    if (!a.id.length || !b.id.length || !regular(a) || !regular(b))
+    {
+        auto keep = a.id.length ? a : b;
+        result.conflicts ~= Conflict(path, o, a, b, readTyped(r, keep.id, "blob").data);
+        return;
+    }
+    auto x = blob(a), y = blob(b), z = blob(o);
+    bool binary = x.representation.canFind(0) || y.representation.canFind(0);
+    auto m = binary ? Merged(x, true) : merge3(z, x, y, label);
+    if (m.conflict) result.conflicts ~= Conflict(path, o, a, b, cast(ubyte[]) m.text.dup);
+    else
+    {
+        auto mode = a.mode == o.mode ? b.mode : a.mode;
+        result.files[path] = FileRef(mode, writeObject(r, "blob", cast(const(ubyte)[]) m.text));
+    }
+}
