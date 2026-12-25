@@ -224,4 +224,13 @@ final class Pack
 
     size_t count() const { return be32(idx, 8 + 255 * 4); }
     string idAt(size_t i) const { return toHex(idx[1032 + i * 20 .. 1052 + i * 20]); }
+
+    size_t offsetAt(size_t i) const
+    {
+        auto table = 1032 + count * 24;
+        size_t v = be32(idx, table + i * 4);
+        if (!(v & 0x8000_0000)) return v;
+        auto at = table + count * 4 + (v & 0x7fff_ffff) * 8;
+        return (cast(size_t) be32(idx, at) << 32) | be32(idx, at + 4);
+    }
 }
