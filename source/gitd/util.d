@@ -104,3 +104,10 @@ ubyte[] inflatePrefix(const(ubyte)[] src, out size_t used)
     used = zs.total_in;
     return result[];
 }
+
+/// Inflates a complete zlib stream.
+ubyte[] inflateBytes(const(ubyte)[] src)
+{
+    size_t used;
+    return inflatePrefix(src, used);
+}
