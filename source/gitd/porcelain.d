@@ -95,3 +95,13 @@ int cmdMv(string[] args)
 }
 
 shared static this() { register("mv", "mv <source> <destination>", &cmdMv); }
+
+/// Writes a commit for the index and advances HEAD.
+string makeCommit(Repo repo, string message, string[] parents, string author = null)
+{
+    auto c = Commit(writeTree(repo, loadIndex(repo)), parents,
+        author is null ? signature(repo, "AUTHOR") : author, signature(repo, "COMMITTER"), message);
+    auto id = writeObject(repo, "commit", buildCommit(c));
+    updateHead(repo, id);
+    return id;
+}
