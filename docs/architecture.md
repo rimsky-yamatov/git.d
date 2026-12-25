@@ -13,3 +13,7 @@ Each module depends only on the ones described before it.
 ## Index and work tree
 
 `index.d` reads versions 2 and 3 and writes version 2. `worktree.d` turns files into blobs and back.
+
+## Merge
+
+`diff.d` implements Myers. `merge.d` does a diff3 style line merge using the newest best common ancestor.
