@@ -17,3 +17,35 @@ void sortIndex(ref IndexEntry[] e)
 {
     e.sort!((a, b) => a.path == b.path ? a.stage < b.stage : a.path < b.path);
 }
+
+/// Parses index versions 2 and 3.
+IndexEntry[] parseIndex(const(ubyte)[] d)
+{
+    enforceGit(d.length >= 32 && d[0 .. 4] == "DIRC", "bad index file");
+    auto ver = be32(d, 4);
+    enforceGit(ver == 2 || ver == 3, "unsupported index version");
+    auto count = be32(d, 8);
+    size_t pos = 12;
+    IndexEntry[] result;
+    foreach (i; 0 .. count)
+    {
+        auto start = pos;
+        uint[10] f;
+        foreach (k; 0 .. 10) f[k] = be32(d, pos + k * 4);
+        IndexEntry e;
+        e.ctime = f[0]; e.ctimeNs = f[1]; e.mtime = f[2]; e.mtimeNs = f[3]; e.dev = f[4];
+        e.ino = f[5]; e.mode = f[6]; e.uid = f[7]; e.gid = f[8]; e.size = f[9];
+        enforceGit(pos + 62 <= d.length, "truncated index");
+        e.id = toHex(d[pos + 40 .. pos + 60]);
+        auto flags = (d[pos + 60] << 8) | d[pos + 61];
+        e.stage = (flags >> 12) & 3;
+        pos += 62 + ((flags & 0x4000) ? 2 : 0);
+        auto len = d[pos .. $].countUntil(0);
+        enforceGit(len >= 0, "truncated index");
+        e.path = (cast(const(char)[]) d[pos .. pos + len]).idup;
+        checkSafePath(e.path);
+        pos = start + ((pos + len - start + 8) & ~cast(size_t) 7);
+        result ~= e;
+    }
+    return result;
+}
