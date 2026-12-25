@@ -178,3 +178,12 @@ void checkSafePath(string path)
         enforceGit(part != "" && part != "." && part != ".." && part.toLower != ".git"
             && part.indexOf('\0') < 0, "unsafe path: " ~ path);
 }
+
+unittest
+{
+    import std.exception : assertThrown, assertNotThrown;
+    assertNotThrown(checkSafePath("a/b.txt"));
+    assertThrown!GitError(checkSafePath("../x"));
+    assertThrown!GitError(checkSafePath("a/.GIT/config"));
+    assertThrown!GitError(checkSafePath("/etc/passwd"));
+}
