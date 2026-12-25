@@ -27,3 +27,19 @@ string toHex(const(ubyte)[] bytes)
     }
     return r.idup;
 }
+
+/// Parses a hexadecimal string into raw bytes.
+ubyte[] fromHex(const(char)[] s)
+{
+    static int nibble(char c)
+    {
+        if (c >= '0' && c <= '9') return c - '0';
+        if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+        throw new GitError("bad hex digit");
+    }
+    enforceGit(s.length % 2 == 0, "odd hex length");
+    auto r = new ubyte[s.length / 2];
+    foreach (i; 0 .. r.length)
+        r[i] = cast(ubyte)(nibble(s[i * 2]) << 4 | nibble(s[i * 2 + 1]));
+    return r;
+}
