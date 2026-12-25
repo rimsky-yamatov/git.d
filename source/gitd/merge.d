@@ -71,3 +71,26 @@ bool[string] ancestors(Repo r, string start)
     }
     return seen;
 }
+
+/// Newest common ancestor that no other common ancestor descends from.
+string mergeBase(Repo r, string a, string b)
+{
+    auto inA = ancestors(r, a);
+    string[] common;
+    foreach (id; ancestors(r, b).byKey)
+        if (id in inA) common ~= id;
+    bool[string] covered;
+    foreach (c; common)
+        foreach (p; readCommit(r, c).parents)
+            if (p !in covered)
+                foreach (x; ancestors(r, p).byKey) covered[x] = true;
+    string best;
+    long bestTime = long.min;
+    foreach (c; common)
+    {
+        if (c in covered) continue;
+        auto t = signatureTime(readCommit(r, c).committer);
+        if (t > bestTime) { best = c; bestTime = t; }
+    }
+    return best;
+}
