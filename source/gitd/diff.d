@@ -120,3 +120,9 @@ string unified(string oldText, string newText, int context = 3)
     }
     return result[];
 }
+
+unittest
+{
+    assert(unified("a\nb\n", "a\nc\n") == "@@ -1,2 +1,2 @@\n a\n-b\n+c\n");
+    assert(unified("x\n", "x\n") == "");
+}
