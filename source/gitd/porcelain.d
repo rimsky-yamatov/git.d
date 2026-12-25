@@ -223,3 +223,22 @@ void printCommit(Repo repo, string id, bool oneline)
     writeln();
     foreach (l; lines) writeln("    ", l);
 }
+
+int cmdLog(string[] args)
+{
+    auto oneline = takeFlag(args, "--oneline");
+    auto limits = takeValues(args, "-n");
+    auto rest = operands(args);
+    auto repo = openRepo();
+    auto starts = (rest.length ? rest : ["HEAD"]).map!(a => resolveCommit(repo, a)).array;
+    auto list = walkCommits(repo, starts);
+    if (limits.length) list = list[0 .. min($, limits[0].to!size_t)];
+    foreach (i, id; list)
+    {
+        if (i && !oneline) writeln();
+        printCommit(repo, id, oneline);
+    }
+    return 0;
+}
+
+shared static this() { register("log", "log [--oneline] [-n <count>] [<rev>...]", &cmdLog); }
