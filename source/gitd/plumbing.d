@@ -200,3 +200,27 @@ int cmdRevParse(string[] args)
 }
 
 shared static this() { register("rev-parse", "rev-parse [--short] <rev>...", &cmdRevParse); }
+
+int cmdRevList(string[] args)
+{
+    auto repo = openRepo();
+    auto count = takeFlag(args, "--count");
+    string[] starts, hidden;
+    foreach (a; operands(args))
+    {
+        auto dots = a.indexOf("..");
+        if (a.startsWith("^")) hidden ~= resolveCommit(repo, a[1 .. $]);
+        else if (dots > 0)
+        {
+            hidden ~= resolveCommit(repo, a[0 .. dots]);
+            starts ~= resolveCommit(repo, a[dots + 2 .. $]);
+        }
+        else starts ~= resolveCommit(repo, a);
+    }
+    auto list = walkCommits(repo, starts, hidden);
+    if (count) writeln(list.length);
+    else foreach (id; list) writeln(id);
+    return 0;
+}
+
+shared static this() { register("rev-list", "rev-list [--count] <rev>...", &cmdRevList); }
