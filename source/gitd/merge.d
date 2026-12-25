@@ -1,0 +1,50 @@
+module gitd.merge;
+
+import std.algorithm, std.array, std.string;
+import gitd.util, gitd.repo, gitd.objects, gitd.revision, gitd.diff;
+
+/// Merged text and whether conflict markers were needed.
+struct Merged
+{
+    string text;
+    bool conflict;
+}
+
+/// Combines the changes made to base by both sides.
+Merged merge3(string base, string ours, string theirs, string label = "theirs")
+{
+    auto o = splitKeep(base), a = splitKeep(ours), b = splitKeep(theirs);
+    auto ma = matchLines(o, a), mb = matchLines(o, b);
+    auto r = appender!string;
+    Merged result;
+    size_t i, ia, ib;
+    static string section(string[] lines)
+    {
+        auto s = lines.join;
+        return s.length && !s.endsWith("\n") ? s ~ "\n" : s;
+    }
+    while (i < o.length || ia < a.length || ib < b.length)
+    {
+        if (i < o.length && ma[i] == ia && mb[i] == ib)
+        {
+            r.put(o[i]);
+            i++; ia++; ib++;
+            continue;
+        }
+        size_t k = i;
+        while (k < o.length && (ma[k] < 0 || mb[k] < 0)) k++;
+        size_t na = k < o.length ? ma[k] : a.length;
+        size_t nb = k < o.length ? mb[k] : b.length;
+        auto co = o[i .. k], ca = a[ia .. na], cb = b[ib .. nb];
+        if (ca == co) r.put(cb.join);
+        else if (cb == co || ca == cb) r.put(ca.join);
+        else
+        {
+            result.conflict = true;
+            r.put("<<<<<<< HEAD\n" ~ section(ca) ~ "=======\n" ~ section(cb) ~ ">>>>>>> " ~ label ~ "\n");
+        }
+        i = k; ia = na; ib = nb;
+    }
+    result.text = r[];
+    return result;
+}
