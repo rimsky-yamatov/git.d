@@ -17,3 +17,10 @@ uint modeOf(const ref stat_t st)
     if (S_ISLNK(st.st_mode)) return octal!120000;
     return (st.st_mode & octal!100) ? octal!100755 : octal!100644;
 }
+
+/// The bytes git stores for a file: link target for symlinks.
+ubyte[] blobContent(string path)
+{
+    if (isSymlink(path)) return cast(ubyte[]) readLink(path).dup;
+    return readBytes(path);
+}
