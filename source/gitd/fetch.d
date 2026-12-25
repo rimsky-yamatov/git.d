@@ -52,3 +52,17 @@ Advert fetchObjects(Repo r, string url)
     storePack(r.gitDir, packData, id => readObject(r, id));
     return advert;
 }
+
+/// Drops the leading ACK and NAK packets.
+const(ubyte)[] skipAcks(const(ubyte)[] s)
+{
+    while (s.length)
+    {
+        auto rest = s;
+        auto p = readPacket(rest);
+        auto text = cast(const(char)[]) p.data;
+        if (!p.flush && !text.startsWith("ACK ") && !text.startsWith("NAK")) break;
+        s = rest;
+    }
+    return s;
+}
