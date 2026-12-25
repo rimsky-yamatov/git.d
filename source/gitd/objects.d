@@ -168,3 +168,11 @@ void flattenTree(Repo r, string tree, ref FileRef[string] files, string prefix =
         else files[path] = FileRef(e.mode, e.id);
     }
 }
+
+/// All files recorded by a commit, or nothing for a null id.
+FileRef[string] commitFiles(Repo r, string commit)
+{
+    FileRef[string] files;
+    if (commit !is null) flattenTree(r, readCommit(r, commit).tree, files);
+    return files;
+}
