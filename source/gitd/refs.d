@@ -14,3 +14,11 @@ void checkRefName(string name)
         if (part.startsWith(".") || part.endsWith(".lock")) bad = true;
     enforceGit(!bad, "'" ~ name ~ "' is not a valid ref name");
 }
+
+unittest
+{
+    import std.exception : assertThrown;
+    checkRefName("refs/heads/feature/x");
+    assertThrown!GitError(checkRefName("refs/heads/../x"));
+    assertThrown!GitError(checkRefName("a b"));
+}
