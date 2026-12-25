@@ -86,3 +86,26 @@ string[] listWorkFiles(Repo r)
     result.sort();
     return result;
 }
+
+/// Writes tree objects for the staged files and returns the root id.
+string writeTree(Repo r, IndexEntry[] entries, string prefix = "")
+{
+    TreeEntry[] tree;
+    bool[string] done;
+    foreach (e; entries)
+    {
+        enforceGit(e.stage == 0, "error: you have unmerged paths: " ~ e.path);
+        if (!e.path.startsWith(prefix)) continue;
+        auto rest = e.path[prefix.length .. $];
+        auto slash = rest.indexOf('/');
+        if (slash < 0) tree ~= TreeEntry(e.mode, rest, e.id);
+        else
+        {
+            auto dir = rest[0 .. slash];
+            if (dir in done) continue;
+            done[dir] = true;
+            tree ~= TreeEntry(0x4000, dir, writeTree(r, entries, prefix ~ dir ~ "/"));
+        }
+    }
+    return writeObject(r, "tree", buildTree(tree));
+}
