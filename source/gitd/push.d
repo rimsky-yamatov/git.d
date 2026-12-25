@@ -40,3 +40,12 @@ struct RefUpdate
 }
 
 enum zeroId = "0000000000000000000000000000000000000000";
+
+/// Explains why an update is refused, or returns null.
+string rejection(Repo r, RefUpdate u)
+{
+    if (u.force || u.newId is null || u.oldId == zeroId) return null;
+    if (!u.name.startsWith("refs/heads/")) return "already exists";
+    if (!hasObject(r, u.oldId)) return "fetch first";
+    return isAncestor(r, u.oldId, u.newId) ? null : "non-fast-forward";
+}
