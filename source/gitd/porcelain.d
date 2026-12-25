@@ -291,3 +291,48 @@ void printPatch(Repo repo, string path, FileRef a, FileRef b, bool fromDisk)
     else if (x.length || y.length)
         write("--- ", from, "\n+++ ", to_, "\n", unified(x, y));
 }
+
+int cmdDiff(string[] args)
+{
+    auto cached = takeFlag(args, "--cached", "--staged");
+    auto names = takeFlag(args, "--name-only");
+    auto repo = openRepo();
+    string[] revs, specs;
+    foreach (a; operands(args))
+    {
+        if (!exists(a) && resolveName(repo, a.split("~")[0].split("^")[0]) !is null) revs ~= a;
+        else specs ~= repoPath(repo, a);
+    }
+    FileRef[string] left, right;
+    bool disk;
+    if (revs.length == 2)
+    {
+        left = commitFiles(repo, resolveCommit(repo, revs[0]));
+        right = commitFiles(repo, resolveCommit(repo, revs[1]));
+    }
+    else if (cached)
+    {
+        left = commitFiles(repo, revs.length ? resolveCommit(repo, revs[0]) : resolveRef(repo, "HEAD"));
+        right = indexFiles(repo);
+    }
+    else
+    {
+        left = revs.length ? commitFiles(repo, resolveCommit(repo, revs[0])) : indexFiles(repo);
+        right = diskFiles(repo);
+        disk = true;
+    }
+    bool[string] paths;
+    foreach (p; left.byKey) paths[p] = true;
+    foreach (p; right.byKey) paths[p] = true;
+    foreach (path; paths.keys.sort)
+    {
+        if (specs.length && !specs.any!(s => underSpec(path, s))) continue;
+        auto a = left.get(path, FileRef.init), b = right.get(path, FileRef.init);
+        if (a == b) continue;
+        if (names) writeln(path);
+        else printPatch(repo, path, a, b, disk);
+    }
+    return 0;
+}
+
+shared static this() { register("diff", "diff [--cached] [--name-only] [<rev> [<rev>]] [<path>...]", &cmdDiff); }
