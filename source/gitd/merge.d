@@ -55,3 +55,19 @@ unittest
     assert(!m.conflict && m.text == "A\nb\nC\n");
     assert(merge3("a\n", "b\n", "c\n").conflict);
 }
+
+/// The commit and everything reachable from it.
+bool[string] ancestors(Repo r, string start)
+{
+    bool[string] seen;
+    auto stack = [start];
+    while (stack.length)
+    {
+        auto id = stack[$ - 1];
+        stack = stack[0 .. $ - 1];
+        if (id in seen) continue;
+        seen[id] = true;
+        stack = stack ~ readCommit(r, id).parents;
+    }
+    return seen;
+}
