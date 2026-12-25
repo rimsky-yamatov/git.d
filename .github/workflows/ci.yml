@@ -25,3 +25,7 @@ jobs:
         run: make unit
       - name: Integration tests
         run: sh tests/run.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gitd-${{ matrix.os }}
+          path: gitd
