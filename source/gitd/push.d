@@ -73,3 +73,20 @@ ubyte[] receiveRequest(RefUpdate[] updates, Obj[] objects)
     if (updates.any!(u => u.newId !is null)) r ~= buildPack(objects);
     return r;
 }
+
+/// Throws when the server did not accept everything.
+void checkReport(const(ubyte)[] report)
+{
+    bool unpacked;
+    string[] failures;
+    while (report.length)
+    {
+        auto p = readPacket(report);
+        if (p.flush) continue;
+        auto line = (cast(const(char)[]) p.data).idup.chomp("\n");
+        if (line == "unpack ok") unpacked = true;
+        else if (line.startsWith("unpack ")) failures ~= line;
+        else if (line.startsWith("ng ")) failures ~= line[3 .. $];
+    }
+    enforceGit(unpacked && !failures.length, "failed to push: " ~ failures.join(", "));
+}
