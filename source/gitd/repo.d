@@ -40,3 +40,9 @@ Repo initRepo(string path, string branch = "main", bool bare = false)
             ~ (bare ? "true" : "false") ~ "\n");
     return Repo(bare ? null : root, git);
 }
+
+/// Fails for bare repositories.
+void needWorkTree(Repo r)
+{
+    enforceGit(r.workTree !is null, "this operation must be run in a work tree");
+}
