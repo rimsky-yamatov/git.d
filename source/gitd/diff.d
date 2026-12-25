@@ -53,3 +53,9 @@ int[] matchLines(const string[] a, const string[] b)
     while (x > 0 && y > 0) match[--x] = --y;
     return match;
 }
+
+unittest
+{
+    assert(matchLines(["a", "b", "c"], ["a", "c", "d"]) == [0, -1, 1]);
+    assert(matchLines([], ["x"]).length == 0);
+}
