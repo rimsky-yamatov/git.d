@@ -99,3 +99,11 @@ ubyte[] buildTree(TreeEntry[] entries)
     }
     return r;
 }
+
+unittest
+{
+    auto id = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
+    auto t = [TreeEntry(0x4000, "a", id), TreeEntry(33188, "a.c", id)];
+    auto parsed = parseTree(buildTree(t));
+    assert(parsed[0].name == "a.c" && parsed[1].name == "a");
+}
