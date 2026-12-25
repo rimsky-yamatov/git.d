@@ -145,3 +145,9 @@ unittest
 {
     assert(be32(put32(0x01020304), 0) == 0x01020304);
 }
+
+/// Reads a whole file as bytes.
+ubyte[] readBytes(string path)
+{
+    return cast(ubyte[]) read(path);
+}
