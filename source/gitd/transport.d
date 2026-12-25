@@ -48,3 +48,11 @@ unittest
     auto a = parseAdvert(s);
     assert(a.refs["HEAD"] == id && a.headTarget == "refs/heads/main");
 }
+
+/// One conversation with upload-pack or receive-pack.
+interface Connection
+{
+    Advert advertise();
+    ubyte[] exchange(const(ubyte)[] request);
+    void close();
+}
