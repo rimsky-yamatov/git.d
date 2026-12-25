@@ -195,3 +195,14 @@ ubyte[] buildIndex(IndexRecord[] records, const(ubyte)[] packSum)
     r.put(sum[]);
     return r[];
 }
+
+/// Saves a received pack under objects/pack.
+void storePack(string gitDir, const(ubyte)[] p, Obj delegate(string) external = null)
+{
+    auto records = scanPack(p, external);
+    if (records.length == 0) return;
+    auto sum = p[$ - 20 .. $];
+    auto base = buildPath(gitDir, "objects", "pack", "pack-" ~ toHex(sum));
+    writeAtomic(base ~ ".pack", p);
+    writeAtomic(base ~ ".idx", buildIndex(records, sum));
+}
