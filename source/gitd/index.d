@@ -86,3 +86,16 @@ unittest
     auto back = parseIndex(buildIndexFile([e]));
     assert(back.length == 1 && back[0].path == "dir/file" && back[0].mode == 33188);
 }
+
+/// Reads .git/index; a missing file is an empty index.
+IndexEntry[] loadIndex(Repo r)
+{
+    auto path = buildPath(r.gitDir, "index");
+    return exists(path) ? parseIndex(readBytes(path)) : null;
+}
+
+/// Writes .git/index atomically.
+void saveIndex(Repo r, IndexEntry[] entries)
+{
+    writeAtomic(buildPath(r.gitDir, "index"), buildIndexFile(entries));
+}
