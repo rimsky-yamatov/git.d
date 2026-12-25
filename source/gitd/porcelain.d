@@ -113,6 +113,7 @@ void stageTracked(Repo repo)
     auto entries = loadIndex(repo);
     foreach (e; entries.dup)
     {
+        if (e.mode == gitlinkMode) continue;
         if (!exists(buildPath(repo.workTree, e.path)) && !isLink(repo, e.path)) removePath(entries, e.path);
         else putEntry(entries, entryFor(repo, e.path, true));
     }
