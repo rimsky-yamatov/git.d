@@ -206,3 +206,22 @@ void storePack(string gitDir, const(ubyte)[] p, Obj delegate(string) external = 
     writeAtomic(base ~ ".pack", p);
     writeAtomic(base ~ ".idx", buildIndex(records, sum));
 }
+
+/// An opened pack together with its sorted ids and offsets.
+final class Pack
+{
+    ubyte[] idx;
+    string packPath;
+    private ubyte[] content;
+
+    this(string idxPath)
+    {
+        idx = readBytes(idxPath);
+        enforceGit(idx.length > 1032 && be32(idx, 0) == 0xff744f63 && be32(idx, 4) == 2,
+            "unsupported pack index: " ~ idxPath);
+        packPath = idxPath.setExtension("pack");
+    }
+
+    size_t count() const { return be32(idx, 8 + 255 * 4); }
+    string idAt(size_t i) const { return toHex(idx[1032 + i * 20 .. 1052 + i * 20]); }
+}
