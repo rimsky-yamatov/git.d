@@ -26,3 +26,15 @@ gitd add a
 gitd commit -m "first"
 gitd log --oneline
 ```
+
+## Remotes
+
+`clone`, `fetch`, `pull` and `push` work with HTTP(S), SSH and local paths.
+For HTTPS authentication, export a personal access token:
+
+```sh
+export GITD_TOKEN=...
+gitd push -u origin main
+```
+
+gitd does not read git's credential helpers.
