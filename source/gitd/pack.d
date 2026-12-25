@@ -259,3 +259,18 @@ final class Pack
         return Obj(base.type, applyDelta(base.data, data));
     }
 }
+
+/// Opens every pack of the repository, caching by path.
+Pack[] openPacks(string gitDir)
+{
+    static Pack[string] cache;
+    auto dir = buildPath(gitDir, "objects", "pack");
+    Pack[] result;
+    if (!exists(dir)) return result;
+    foreach (e; dirEntries(dir, "*.idx", SpanMode.shallow))
+    {
+        if (e.name !in cache) cache[e.name] = new Pack(e.name);
+        result ~= cache[e.name];
+    }
+    return result;
+}
