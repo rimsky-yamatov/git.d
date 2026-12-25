@@ -75,3 +75,10 @@ ubyte[] entryHeader(int type, size_t size)
     }
     return r ~ b;
 }
+
+unittest
+{
+    auto bytes = entryHeader(3, 100_000);
+    auto h = parseHeader(bytes, 0);
+    assert(h.type == 3 && h.size == 100_000 && h.dataPos == bytes.length);
+}
