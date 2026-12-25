@@ -11,3 +11,13 @@ struct Obj
 }
 
 immutable string[8] typeNames = ["", "commit", "tree", "blob", "tag", "", "ofs", "ref"];
+
+/// Header of one pack entry.
+struct Header
+{
+    int type;
+    size_t size;
+    size_t dataPos;
+    size_t baseOffset;
+    string baseId;
+}
