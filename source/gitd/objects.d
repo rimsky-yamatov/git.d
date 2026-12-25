@@ -16,3 +16,15 @@ bool hasObject(Repo r, string id)
     if (exists(loosePath(r, id))) return true;
     return openPacks(r.gitDir).any!(p => p.find(id) >= 0);
 }
+
+/// Stores an object and returns its id.
+string writeObject(Repo r, string type, const(ubyte)[] data)
+{
+    auto id = objectId(type, data);
+    if (!hasObject(r, id))
+    {
+        auto raw = cast(const(ubyte)[])(type ~ " " ~ data.length.to!string ~ "\0") ~ data;
+        writeAtomic(loosePath(r, id), deflateBytes(raw));
+    }
+    return id;
+}
