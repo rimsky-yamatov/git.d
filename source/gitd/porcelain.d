@@ -716,3 +716,28 @@ void resetIndex(Repo repo, FileRef[string] files)
     }
     saveIndex(repo, entries);
 }
+
+/// Writes conflict markers and the three index stages.
+void writeConflicts(Repo repo, Conflict[] conflicts)
+{
+    auto entries = loadIndex(repo);
+    foreach (c; conflicts)
+    {
+        removePath(entries, c.path);
+        foreach (i, f; [c.base, c.ours, c.theirs])
+        {
+            if (!f.id.length) continue;
+            IndexEntry e;
+            e.path = c.path;
+            e.mode = f.mode;
+            e.id = f.id;
+            e.stage = cast(int) i + 1;
+            entries ~= e;
+        }
+        checkSafePath(c.path);
+        deleteWorkFile(repo, c.path);
+        prepareParents(repo, c.path);
+        std.file.write(buildPath(repo.workTree, c.path), c.worktree);
+    }
+    saveIndex(repo, entries);
+}
