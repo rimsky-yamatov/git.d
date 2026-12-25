@@ -50,3 +50,10 @@ string resolveRef(Repo r, string name, int depth = 0)
     auto found = name in packed;
     return found ? *found : null;
 }
+
+/// Target of a symbolic ref such as HEAD, or null when detached.
+string symbolicTarget(Repo r, string name = "HEAD")
+{
+    auto text = readTextOr(buildPath(r.gitDir, name), "").strip;
+    return text.startsWith("ref: ") ? text[5 .. $] : null;
+}
