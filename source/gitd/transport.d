@@ -16,3 +16,27 @@ struct Advert
         return null;
     }
 }
+
+/// Reads packets up to the first flush.
+Advert parseAdvert(ref const(ubyte)[] s)
+{
+    Advert a;
+    while (true)
+    {
+        auto p = readPacket(s);
+        if (p.flush) break;
+        auto line = (cast(const(char)[]) p.data).idup.chomp("\n");
+        if (line.startsWith("# service=")) { readPacket(s); continue; }
+        if (line.startsWith("ERR ")) throw new GitError("remote: " ~ line[4 .. $]);
+        auto nul = line.indexOf('\0');
+        if (nul >= 0)
+        {
+            a.caps = line[nul + 1 .. $].split(" ");
+            line = line[0 .. nul];
+        }
+        enforceGit(line.length > 41 && isHexId(line[0 .. 40]), "bad ref advertisement");
+        auto name = line[41 .. $];
+        if (name != "capabilities^{}" && !name.endsWith("^{}")) a.refs[name] = line[0 .. 40];
+    }
+    return a;
+}
