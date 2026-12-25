@@ -134,3 +134,9 @@ uint be32(const(ubyte)[] d, size_t at)
     enforceGit(at + 4 <= d.length, "truncated data");
     return (cast(uint) d[at] << 24) | (d[at + 1] << 16) | (d[at + 2] << 8) | d[at + 3];
 }
+
+/// Encodes a big-endian 32 bit integer.
+ubyte[] put32(ulong v)
+{
+    return [cast(ubyte)(v >> 24), cast(ubyte)(v >> 16), cast(ubyte)(v >> 8), cast(ubyte) v];
+}
