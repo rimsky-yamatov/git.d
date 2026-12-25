@@ -46,3 +46,12 @@ void needWorkTree(Repo r)
 {
     enforceGit(r.workTree !is null, "this operation must be run in a work tree");
 }
+
+/// Path of the per-user config file, or null.
+string globalConfigPath()
+{
+    auto explicit = environment.get("GIT_CONFIG_GLOBAL");
+    if (explicit !is null) return explicit;
+    auto home = environment.get("HOME");
+    return home is null ? null : buildPath(home, ".gitconfig");
+}
