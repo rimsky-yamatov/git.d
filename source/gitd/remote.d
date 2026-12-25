@@ -83,3 +83,20 @@ int cmdClone(string[] args)
 }
 
 shared static this() { register("clone", "clone [--bare] <repository> [<dir>]", &cmdClone); }
+
+/// "https://host/a/repo.git" becomes "repo".
+string defaultDirectory(string url, bool bare)
+{
+    auto s = url.stripRight("/");
+    s = s.chomp("/.git");
+    auto at = max(s.lastIndexOf('/'), s.lastIndexOf(':'));
+    s = s[at + 1 .. $].chomp(".git");
+    enforceGit(s.length && s != "." && s != "..", "cannot guess directory name");
+    return bare ? s ~ ".git" : s;
+}
+
+unittest
+{
+    assert(defaultDirectory("https://h/a/repo.git", false) == "repo");
+    assert(defaultDirectory("git@h:repo", true) == "repo.git");
+}
