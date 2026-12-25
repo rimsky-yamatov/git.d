@@ -92,3 +92,11 @@ string revParse(Repo r, string spec)
     }
     return id;
 }
+
+/// Like revParse but always yields a commit id.
+string resolveCommit(Repo r, string spec)
+{
+    auto id = peel(r, revParse(r, spec));
+    enforceGit(readObject(r, id).type == "commit", spec ~ " is not a commit");
+    return id;
+}
