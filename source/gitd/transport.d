@@ -40,3 +40,11 @@ Advert parseAdvert(ref const(ubyte)[] s)
     }
     return a;
 }
+
+unittest
+{
+    auto id = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
+    const(ubyte)[] s = pkt(id ~ " HEAD\0side-band-64k symref=HEAD:refs/heads/main\n") ~ cast(ubyte[]) "0000".dup;
+    auto a = parseAdvert(s);
+    assert(a.refs["HEAD"] == id && a.headTarget == "refs/heads/main");
+}
