@@ -46,3 +46,9 @@ IndexEntry entryFor(Repo r, string rel, bool store)
     e.path = rel;
     return e;
 }
+
+/// Patterns from info/exclude.
+Pattern[] rootPatterns(Repo r)
+{
+    return parseIgnore(readTextOr(buildPath(r.gitDir, "info", "exclude"), ""));
+}
