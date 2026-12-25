@@ -120,3 +120,10 @@ unittest
     assert(inflatePrefix(packed ~ cast(ubyte[]) "tail", used) == data);
     assert(used == packed.length);
 }
+
+/// CRC-32 as stored in pack index files.
+uint crc32Of(const(ubyte)[] data)
+{
+    import std.zlib : crc32;
+    return crc32(0, data);
+}
