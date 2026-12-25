@@ -113,3 +113,17 @@ int cmdLsTree(string[] args)
 }
 
 shared static this() { register("ls-tree", "ls-tree [-r] [--name-only] <tree-ish>", &cmdLsTree); }
+
+int cmdLsFiles(string[] args)
+{
+    auto stage = takeFlag(args, "-s", "--stage");
+    auto repo = openRepo();
+    foreach (e; loadIndex(repo))
+    {
+        if (stage) writefln("%06o %s %s\t%s", e.mode, e.id, e.stage, e.path);
+        else writeln(e.path);
+    }
+    return 0;
+}
+
+shared static this() { register("ls-files", "ls-files [-s]", &cmdLsFiles); }
