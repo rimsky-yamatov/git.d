@@ -105,3 +105,23 @@ string makeCommit(Repo repo, string message, string[] parents, string author = n
     updateHead(repo, id);
     return id;
 }
+
+/// Implements the -a behaviour of commit.
+void stageTracked(Repo repo)
+{
+    auto entries = loadIndex(repo);
+    foreach (e; entries.dup)
+    {
+        if (!exists(buildPath(repo.workTree, e.path)) && !isLink(repo, e.path)) removePath(entries, e.path);
+        else putEntry(entries, entryFor(repo, e.path, true));
+    }
+    saveIndex(repo, entries);
+}
+
+/// True for symlinks, including dangling ones.
+bool isLink(Repo repo, string rel)
+{
+    import core.sys.posix.sys.stat : stat_t, S_ISLNK;
+    stat_t st;
+    return statPath(buildPath(repo.workTree, rel), st) && S_ISLNK(st.st_mode);
+}
