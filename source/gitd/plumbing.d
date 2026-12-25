@@ -301,3 +301,21 @@ int cmdCountObjects(string[] args)
 }
 
 shared static this() { register("count-objects", "count-objects", &cmdCountObjects); }
+
+int cmdConfig(string[] args)
+{
+    auto rest = operands(args);
+    auto repo = openRepo();
+    enforceGit(rest.length == 1 || rest.length == 2, "usage: config <key> [<value>]");
+    if (rest.length == 2)
+    {
+        putConfig(repo, rest[0], rest[1]);
+        return 0;
+    }
+    auto value = getConfig(repo, rest[0]);
+    if (value is null) return 1;
+    writeln(value);
+    return 0;
+}
+
+shared static this() { register("config", "config <key> [<value>]", &cmdConfig); }
