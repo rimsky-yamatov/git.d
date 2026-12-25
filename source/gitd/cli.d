@@ -93,3 +93,12 @@ string[] operands(string[] args)
     }
     return r;
 }
+
+/// Path relative to the work tree; "" means the whole tree.
+string repoPath(Repo r, string arg)
+{
+    auto rel = relativePath(buildNormalizedPath(absolutePath(arg)), r.workTree);
+    if (rel == ".") return "";
+    enforceGit(rel != ".." && !rel.startsWith("../"), arg ~ " is outside repository");
+    return rel;
+}
