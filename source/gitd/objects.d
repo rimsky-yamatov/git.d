@@ -149,3 +149,22 @@ ubyte[] buildCommit(Commit c)
     s ~= "author " ~ c.author ~ "\ncommitter " ~ c.committer ~ "\n\n" ~ c.message;
     return cast(ubyte[]) s.dup;
 }
+
+/// Mode and blob id of one file.
+struct FileRef
+{
+    uint mode;
+    string id;
+}
+
+/// Collects every non-directory below the tree, keyed by path.
+void flattenTree(Repo r, string tree, ref FileRef[string] files, string prefix = "")
+{
+    foreach (e; parseTree(readTyped(r, tree, "tree").data))
+    {
+        auto path = prefix ~ e.name;
+        checkSafePath(path);
+        if (e.mode == 0x4000) flattenTree(r, e.id, files, path ~ "/");
+        else files[path] = FileRef(e.mode, e.id);
+    }
+}
