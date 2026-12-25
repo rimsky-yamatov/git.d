@@ -25,3 +25,18 @@ Repo openRepo(string start = ".")
         dir = up;
     }
 }
+
+/// Creates an empty repository, leaving existing files alone.
+Repo initRepo(string path, string branch = "main", bool bare = false)
+{
+    auto root = buildNormalizedPath(absolutePath(path));
+    auto git = bare ? root : buildPath(root, ".git");
+    foreach (d; ["objects/info", "objects/pack", "refs/heads", "refs/tags"])
+        mkdirRecurse(buildPath(git, d));
+    if (!exists(buildPath(git, "HEAD")))
+        write(buildPath(git, "HEAD"), "ref: refs/heads/" ~ branch ~ "\n");
+    if (!exists(buildPath(git, "config")))
+        write(buildPath(git, "config"), "[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = "
+            ~ (bare ? "true" : "false") ~ "\n");
+    return Repo(bare ? null : root, git);
+}
