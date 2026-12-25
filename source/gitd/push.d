@@ -90,3 +90,25 @@ void checkReport(const(ubyte)[] report)
     }
     enforceGit(unpacked && !failures.length, "failed to push: " ~ failures.join(", "));
 }
+
+/// Performs the push and returns the updates that changed something.
+RefUpdate[] pushRefs(Repo r, string url, RefUpdate[] updates)
+{
+    auto conn = connect(url, "git-receive-pack");
+    scope (success) conn.close();
+    auto advert = conn.advertise();
+    RefUpdate[] wanted;
+    foreach (u; updates)
+    {
+        u.oldId = advert.refs.get(u.name, zeroId);
+        if (u.oldId == (u.newId is null ? zeroId : u.newId)) continue;
+        auto why = rejection(r, u);
+        enforceGit(why is null, "[rejected] " ~ u.name ~ " (" ~ why ~ ")");
+        wanted ~= u;
+    }
+    if (!wanted.length) return null;
+    enforceGit(advert.caps.canFind("report-status"), "server lacks report-status");
+    auto response = conn.exchange(receiveRequest(wanted, objectsToSend(r, wanted, advert)));
+    checkReport(advert.caps.canFind("side-band-64k") ? sideBand(response) : response);
+    return wanted;
+}
