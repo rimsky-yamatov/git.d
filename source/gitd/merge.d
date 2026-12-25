@@ -109,3 +109,28 @@ struct TreeMerge
     FileRef[string] files;
     Conflict[] conflicts;
 }
+
+/// Three-way merge of the files of base, ours and theirs.
+TreeMerge mergeFiles(Repo r, FileRef[string] base, FileRef[string] ours, FileRef[string] theirs, string label)
+{
+    TreeMerge result;
+    bool[string] paths;
+    foreach (set; [base, ours, theirs])
+        foreach (p; set.byKey) paths[p] = true;
+    foreach (path; paths.keys.sort)
+    {
+        auto o = base.get(path, FileRef.init);
+        auto a = ours.get(path, FileRef.init);
+        auto b = theirs.get(path, FileRef.init);
+        FileRef pick;
+        if (a == b || b == o) pick = a;
+        else if (a == o) pick = b;
+        else
+        {
+            mergeContent(r, result, path, o, a, b, label);
+            continue;
+        }
+        if (pick.id.length) result.files[path] = pick;
+    }
+    return result;
+}
