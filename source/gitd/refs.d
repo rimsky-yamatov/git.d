@@ -64,3 +64,17 @@ string currentBranch(Repo r)
     auto t = symbolicTarget(r);
     return t !is null && t.startsWith("refs/heads/") ? t[11 .. $] : null;
 }
+
+/// Points a ref at an id.
+void updateRef(Repo r, string name, string id)
+{
+    if (name != "HEAD") checkRefName(name);
+    writeAtomic(buildPath(r.gitDir, name), id ~ "\n");
+}
+
+/// Makes name a symbolic ref to target.
+void setSymbolic(Repo r, string name, string target)
+{
+    checkRefName(target);
+    writeAtomic(buildPath(r.gitDir, name), "ref: " ~ target ~ "\n");
+}
