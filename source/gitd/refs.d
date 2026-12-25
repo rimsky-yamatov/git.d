@@ -104,3 +104,22 @@ void deleteRef(Repo r, string name)
     }
     writeAtomic(file, kept.join("\n") ~ "\n");
 }
+
+/// All refs whose name starts with prefix, merged from loose and packed.
+string[string] listRefs(Repo r, string prefix = "refs/")
+{
+    string[string] result;
+    foreach (name, id; packedRefs(r))
+        if (name.startsWith(prefix)) result[name] = id;
+    auto root = buildPath(r.gitDir, "refs");
+    if (exists(root))
+        foreach (e; dirEntries(root, SpanMode.depth))
+        {
+            if (!e.isFile || e.name.endsWith(".lock")) continue;
+            auto name = relativePath(e.name, r.gitDir);
+            if (!name.startsWith(prefix)) continue;
+            auto id = resolveRef(r, name);
+            if (id !is null) result[name] = id;
+        }
+    return result;
+}
