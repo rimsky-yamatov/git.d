@@ -122,3 +122,45 @@ struct IndexRecord
     uint crc;
     size_t offset;
 }
+
+/// Scans a pack and computes the id of each entry, resolving deltas.
+IndexRecord[] scanPack(const(ubyte)[] p, Obj delegate(string) external = null)
+{
+    enforceGit(p.length >= 32 && p[0 .. 4] == "PACK", "not a pack file");
+    import std.digest.sha : sha1Of;
+    auto sum = sha1Of(p[0 .. $ - 20]);
+    enforceGit(sum[] == p[$ - 20 .. $], "pack checksum mismatch");
+    auto count = be32(p, 8);
+    size_t pos = 12;
+    Obj[size_t] byOffset;
+    size_t[string] offsetOf;
+    IndexRecord[] records;
+    foreach (i; 0 .. count)
+    {
+        auto h = parseHeader(p, pos);
+        size_t used;
+        auto data = inflatePrefix(p[h.dataPos .. $ - 20], used);
+        enforceGit(data.length == h.size, "pack entry size mismatch");
+        Obj o;
+        if (h.type < 5) o = Obj(typeNames[h.type], data);
+        else
+        {
+            Obj base;
+            if (h.type == 6) base = byOffset[h.baseOffset];
+            else if (auto at = h.baseId in offsetOf) base = byOffset[*at];
+            else
+            {
+                enforceGit(external !is null, "missing delta base " ~ h.baseId);
+                base = external(h.baseId);
+            }
+            o = Obj(base.type, applyDelta(base.data, data));
+        }
+        auto id = objectId(o.type, o.data);
+        auto end = h.dataPos + used;
+        records ~= IndexRecord(id, crc32Of(p[pos .. end]), pos);
+        byOffset[pos] = o;
+        offsetOf[id] = pos;
+        pos = end;
+    }
+    return records;
+}
