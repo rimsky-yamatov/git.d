@@ -142,3 +142,20 @@ string[] walkCommits(Repo r, string[] starts, string[] hidden = null)
     }
     return result;
 }
+
+/// True when ancestor is reachable from descendant.
+bool isAncestor(Repo r, string ancestor, string descendant)
+{
+    bool[string] seen;
+    auto stack = [descendant];
+    while (stack.length)
+    {
+        auto id = stack[$ - 1];
+        stack = stack[0 .. $ - 1];
+        if (id == ancestor) return true;
+        if (id in seen) continue;
+        seen[id] = true;
+        stack = stack ~ readCommit(r, id).parents;
+    }
+    return false;
+}
