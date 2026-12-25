@@ -74,3 +74,15 @@ void scanDir(Repo r, string dir, Pattern[] patterns, ref string[] result, const 
         else result ~= rel;
     }
 }
+
+/// Sorted tracked and untracked-but-not-ignored files.
+string[] listWorkFiles(Repo r)
+{
+    needWorkTree(r);
+    bool[string] tracked;
+    foreach (e; loadIndex(r)) tracked[e.path] = true;
+    string[] result;
+    scanDir(r, "", rootPatterns(r), result, tracked);
+    result.sort();
+    return result;
+}
