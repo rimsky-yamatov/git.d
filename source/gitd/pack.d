@@ -60,3 +60,18 @@ Header parseHeader(const(ubyte)[] p, size_t offset)
     h.dataPos = pos;
     return h;
 }
+
+/// Encodes the type and size header of a non-delta entry.
+ubyte[] entryHeader(int type, size_t size)
+{
+    ubyte[] r;
+    ubyte b = cast(ubyte)((type << 4) | (size & 15));
+    size >>= 4;
+    while (size)
+    {
+        r ~= b | 0x80;
+        b = size & 0x7f;
+        size >>= 7;
+    }
+    return r ~ b;
+}
