@@ -59,3 +59,27 @@ unittest
     assert(matchLines(["a", "b", "c"], ["a", "c", "d"]) == [0, -1, 1]);
     assert(matchLines([], ["x"]).length == 0);
 }
+
+/// One output line: ' ' kept, '-' removed, '+' added.
+struct Edit
+{
+    char kind;
+    string line;
+}
+
+/// Turns the matches into a sequence of edits.
+Edit[] editScript(const string[] a, const string[] b)
+{
+    auto match = matchLines(a, b);
+    Edit[] r;
+    size_t j;
+    foreach (i, line; a)
+    {
+        if (match[i] < 0) { r ~= Edit('-', line); continue; }
+        while (j < match[i]) r ~= Edit('+', b[j++]);
+        r ~= Edit(' ', line);
+        j++;
+    }
+    while (j < b.length) r ~= Edit('+', b[j++]);
+    return r;
+}
