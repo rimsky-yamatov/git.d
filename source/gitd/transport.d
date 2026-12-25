@@ -126,3 +126,17 @@ string makeTempDir()
     enforceGit(mkdtemp(tmpl.ptr) !is null, "cannot create temporary directory");
     return tmpl[0 .. $ - 1].idup;
 }
+
+/// Removes user:password@ from a URL and returns it separately.
+string stripCredentials(string url, out string credentials)
+{
+    auto start = url.indexOf("://");
+    if (start < 0) return url;
+    auto rest = url[start + 3 .. $];
+    auto slash = rest.indexOf('/');
+    auto host = slash < 0 ? rest : rest[0 .. slash];
+    auto at = host.lastIndexOf('@');
+    if (at < 0) return url;
+    credentials = host[0 .. at];
+    return url[0 .. start + 3] ~ rest[at + 1 .. $];
+}
