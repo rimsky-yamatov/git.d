@@ -151,3 +151,14 @@ ubyte[] readBytes(string path)
 {
     return cast(ubyte[]) read(path);
 }
+
+/// Writes through a temporary file so readers never see partial content.
+void writeAtomic(string path, const(void)[] data)
+{
+    mkdirRecurse(dirName(path));
+    auto tmp = path ~ ".lock";
+    enforceGit(!exists(tmp), "Unable to create '" ~ tmp ~ "': File exists");
+    write(tmp, data);
+    scope (failure) if (exists(tmp)) remove(tmp);
+    rename(tmp, path);
+}
