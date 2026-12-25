@@ -78,3 +78,10 @@ void setSymbolic(Repo r, string name, string target)
     checkRefName(target);
     writeAtomic(buildPath(r.gitDir, name), "ref: " ~ target ~ "\n");
 }
+
+/// Updates the current branch, or HEAD itself when detached.
+void updateHead(Repo r, string id)
+{
+    auto t = symbolicTarget(r);
+    updateRef(r, t is null ? "HEAD" : t, id);
+}
