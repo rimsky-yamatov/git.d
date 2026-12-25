@@ -667,3 +667,30 @@ int cmdRestore(string[] args)
 }
 
 shared static this() { register("restore", "restore [--staged] [--source <rev>] <path>...", &cmdRestore); }
+
+int cmdReset(string[] args)
+{
+    auto soft = takeFlag(args, "--soft");
+    auto hard = takeFlag(args, "--hard");
+    takeFlag(args, "--mixed");
+    auto repo = openRepo();
+    auto rest = operands(args);
+    auto head = resolveRef(repo, "HEAD");
+    auto target = head;
+    if (rest.length && !exists(rest[0])) { target = resolveCommit(repo, rest[0]); rest = rest[1 .. $]; }
+    if (rest.length)
+    {
+        enforceGit(!soft && !hard, "cannot do a soft or hard reset with paths");
+        restorePaths(repo, rest, commitFiles(repo, target), true, false);
+        return 0;
+    }
+    enforceGit(target !is null, "nothing to reset");
+    if (hard) switchFiles(repo, commitFiles(repo, head), commitFiles(repo, target), true);
+    else if (!soft) resetIndex(repo, commitFiles(repo, target));
+    updateHead(repo, target);
+    if (!soft) clearMergeState(repo);
+    if (hard) writefln("HEAD is now at %s", target[0 .. 7]);
+    return 0;
+}
+
+shared static this() { register("reset", "reset [--soft|--mixed|--hard] [<rev>] [<path>...]", &cmdReset); }
