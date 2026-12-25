@@ -548,3 +548,15 @@ int cmdTag(string[] args)
 }
 
 shared static this() { register("tag", "tag [-d] [-a -m <msg>] [<name> [<object>]]", &cmdTag); }
+
+/// Checks out a branch name or, with detach, any commit.
+void switchTo(Repo repo, string target, bool force = false)
+{
+    auto branch = "refs/heads/" ~ target;
+    bool isBranch = resolveRef(repo, branch) !is null;
+    auto id = isBranch ? resolveRef(repo, branch) : resolveCommit(repo, target);
+    switchFiles(repo, commitFiles(repo, resolveRef(repo, "HEAD")), commitFiles(repo, id), force);
+    if (isBranch) setSymbolic(repo, "HEAD", branch);
+    else writeAtomic(buildPath(repo.gitDir, "HEAD"), id ~ "\n");
+    stderr.writeln(isBranch ? "Switched to branch '" ~ target ~ "'" : "HEAD is now at " ~ id[0 .. 7]);
+}
