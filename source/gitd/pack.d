@@ -247,4 +247,15 @@ final class Pack
         }
         return -1;
     }
+
+    Obj readAt(size_t offset, Obj delegate(string) external)
+    {
+        if (content is null) content = readBytes(packPath);
+        auto h = parseHeader(content, offset);
+        size_t used;
+        auto data = inflatePrefix(content[h.dataPos .. $], used);
+        if (h.type < 5) return Obj(typeNames[h.type], data);
+        auto base = h.type == 6 ? readAt(h.baseOffset, external) : external(h.baseId);
+        return Obj(base.type, applyDelta(base.data, data));
+    }
 }
