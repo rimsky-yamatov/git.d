@@ -67,3 +67,31 @@ int cmdRm(string[] args)
 }
 
 shared static this() { register("rm", "rm [--cached] [-r] [-f] <path>...", &cmdRm); }
+
+int cmdMv(string[] args)
+{
+    auto rest = operands(args);
+    enforceGit(rest.length == 2, "usage: mv <source> <destination>");
+    auto repo = openRepo();
+    auto from = repoPath(repo, rest[0]);
+    auto to_ = repoPath(repo, rest[1]);
+    auto full = buildPath(repo.workTree, to_);
+    if (exists(full) && isDir(full)) to_ = buildPath(to_, baseName(from));
+    auto entries = loadIndex(repo);
+    auto moved = entries.filter!(e => underSpec(e.path, from)).array;
+    enforceGit(from.length && moved.length, "bad source: " ~ rest[0]);
+    enforceGit(!exists(buildPath(repo.workTree, to_)), "destination exists: " ~ rest[1]);
+    checkSafePath(to_);
+    prepareParents(repo, to_);
+    rename(buildPath(repo.workTree, from), buildPath(repo.workTree, to_));
+    foreach (e; moved)
+    {
+        removePath(entries, e.path);
+        e.path = to_ ~ e.path[from.length .. $];
+        putEntry(entries, e);
+    }
+    saveIndex(repo, entries);
+    return 0;
+}
+
+shared static this() { register("mv", "mv <source> <destination>", &cmdMv); }
